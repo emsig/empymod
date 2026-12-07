@@ -13,6 +13,10 @@ Version 2
   reported by @rcgiri-physics. (Before, it was likely less if start/end-time
   were not integer log10 numbers (difference should be tiny).
 
+- Tests
+
+  - @CAOShurong added a comparison test to SimPEG for IP/Q.
+
 - Maintenance
 
   - Changed license declaration in accordance with PEP 639.

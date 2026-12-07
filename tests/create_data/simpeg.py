@@ -1,7 +1,6 @@
-"""Generate the IP/Q reference data in ppt with SimPEG 0.26.0.
+"""Generate IP/Q data with SimPEG for test_model::test_ip_and_q_simpeg.
 
 Run ``python -I tests/create_data/simpeg.py`` from the repository root.
-Isolated mode lets the script import the installed SimPEG package.
 """
 from pathlib import Path
 
