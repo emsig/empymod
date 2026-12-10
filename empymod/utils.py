@@ -563,7 +563,7 @@ def check_hankel(ht, htarg, verb):
     targ = {}
     args = copy.deepcopy(htarg)
 
-    if ht == 'dlf':     # DLF
+    if ht in ['dlf', 'cdlf']:     # DLF
 
         # If filter is a name (str), get it
         targ['dlf'] = args.pop('dlf', filters.Hankel().key_201_2009)
@@ -587,7 +587,8 @@ def check_hankel(ht, htarg, verb):
 
         # If verbose, print Hankel transform information
         if verb > 2:
-            print("   Hankel          :  DLF (Fast Hankel Transform)")
+            kname = " (C-kernel)" if ht == 'cdlf' else ""
+            print(f"   Hankel          :  DLF (Fast Hankel Transform){kname}")
             print(f"     > Filter      :  {targ['dlf'].name}")
             pstr = "     > DLF type    :  "
             if targ['pts_per_dec'] < 0:
@@ -694,7 +695,8 @@ def check_hankel(ht, htarg, verb):
             print(f"     > pts_per_dec :  {targ['pts_per_dec']}")
 
     else:
-        raise ValueError("<ht> must be one of: ['dlf', 'qwe', 'quad'];"
+        raise ValueError("<ht> must be one of: ['dlf', 'cdlf', 'qwe', "
+                         "'quad'];"
                          f" <ht> provided: {ht}.")
 
     # Check remaining arguments.
@@ -937,7 +939,7 @@ def check_loop(loop, ht, htarg, verb):
 
     # Define if to loop over frequencies or over offsets
     lagged_splined_dlf = False
-    if ht == 'dlf':
+    if ht in ['dlf', 'cdlf']:
         if htarg['pts_per_dec'] != 0:
             lagged_splined_dlf = True
 
