@@ -24,91 +24,96 @@ empymod Documentation
 
     .. grid-item-card::
 
-        :fa:`book;fa-4x`
+        .. card-header::
 
-        User Guide
-        ^^^^^^^^^^
+            :fa:`book;fa-4x`
+
+            User Guide
 
         The manual contains installation instructions, information on how to
         get started, tips and tricks, background theory, how to cite empymod,
         important references, license information, and much more!
 
-        +++
+        .. card-footer::
 
-        .. button-ref:: manual
-            :expand:
-            :color: info
-            :click-parent:
+            .. button-ref:: manual
+                :expand:
+                :color: info
+                :click-parent:
 
-            To the user guide
+                To the user guide
 
     .. grid-item-card::
 
-        :fa:`image;fa-4x`
+        .. card-header::
 
-        Gallery
-        ^^^^^^^
+            :fa:`image;fa-4x`
+
+            Gallery
 
         The gallery contains examples and tutorials on the usage of empymod, and is
         generally the best way to get started. Download them and modify them to
         your needs! It is also a good place to see what is possible with empymod.
 
-        +++
+        .. card-footer::
 
-        .. button-ref:: empymod_gallery
-            :expand:
-            :color: info
-            :click-parent:
+            .. button-ref:: empymod_gallery
+                :expand:
+                :color: info
+                :click-parent:
 
-            To the gallery
+                To the gallery
 
     .. grid-item-card::
 
-        :fa:`code;fa-4x`
+        .. card-header::
 
-        API reference
-        ^^^^^^^^^^^^^
+            :fa:`code;fa-4x`
+
+            API reference
 
         The API reference of empymod is extensive, and includes almost every
         function and class. A lot of the underlying theory is described in the
         docstring of the functions, particularly in the ``kernel`` module.
 
-        +++
+        .. card-footer::
 
-        .. button-ref:: api
-            :expand:
-            :color: info
-            :click-parent:
+            .. button-ref:: api
+                :expand:
+                :color: info
+                :click-parent:
 
-            To the API reference
+                To the API reference
 
     .. grid-item-card::
 
-        :fa:`terminal;fa-4x`
+        .. card-header::
 
-        Developer guide
-        ^^^^^^^^^^^^^^^
+            :fa:`terminal;fa-4x`
+
+            Developer guide
 
         empymod is a community code, please help to shape its future! From typos to
         bugs to new developments, every contribution is welcomed. This section is
         the best way to get started.
 
-        +++
+        .. card-footer::
 
-        .. button-ref:: development
-            :expand:
-            :color: info
-            :click-parent:
+            .. button-ref:: development
+                :expand:
+                :color: info
+                :click-parent:
 
-            To the development guide
+                To the development guide
 
     .. grid-item-card::
         :columns: 12
 
-        :fa:`comments;fa-4x`
+        .. card-header::
 
-        Contact
-        ^^^^^^^
+            :fa:`comments;fa-4x`
+
+            Contact
 
         .. button-link:: https://emsig.xyz/#contributing-contact
             :expand:

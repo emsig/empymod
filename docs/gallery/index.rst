@@ -25,50 +25,53 @@ Gallery
     .. grid-item-card::
         :img-top: fdomain/images/sphx_glr_single_and_crossplot_003.png
 
-        Frequency domain
-        ^^^^^^^^^^^^^^^^
+        .. card-header::
+
+            Frequency domain
 
         Frequency-domain examples. A good place to get started.
 
-        +++
+        .. card-footer::
 
-        .. button-ref:: sphx_glr_gallery_fdomain
-            :expand:
-            :color: info
-            :click-parent:
+            .. button-ref:: sphx_glr_gallery_fdomain
+                :expand:
+                :color: info
+                :click-parent:
 
-            To the examples
+                To the examples
 
     .. grid-item-card::
         :img-top: tdomain/images/sphx_glr_tem_walktem_002.png
 
-        Time domain
-        ^^^^^^^^^^^
+        .. card-header::
+
+            Time domain
 
         Time-domain examples.
 
-        +++
+        .. card-footer::
 
-        .. button-ref:: sphx_glr_gallery_tdomain
-            :expand:
-            :color: info
-            :click-parent:
+            .. button-ref:: sphx_glr_gallery_tdomain
+                :expand:
+                :color: info
+                :click-parent:
 
-            To the examples
+                To the examples
 
     .. grid-item-card::
         :img-top: educational/images/sphx_glr_dlf_standard_lagged_splined_003.png
 
-        Educational
-        ^^^^^^^^^^^
+        .. card-header::
+
+            Educational
 
         Educational material and advanced examples.
 
-        +++
+        .. card-footer::
 
-        .. button-ref:: sphx_glr_gallery_educational
-            :expand:
-            :color: info
-            :click-parent:
+            .. button-ref:: sphx_glr_gallery_educational
+                :expand:
+                :color: info
+                :click-parent:
 
-            To the examples
+                To the examples

@@ -7,7 +7,7 @@ Version 2
 
 
 *latest*
---------
+""""""""
 
 - Bug fix to actually use `pts_per_dec` points (or close to) in FFTLog,
   reported by @rcgiri-physics. (Before, it was likely less if start/end-time
@@ -22,6 +22,7 @@ Version 2
   - Changed license declaration in accordance with PEP 639.
   - Coverage: measure subprocesses too (CLI tests; only if ``coverage>=7.10``
     is installed).
+  - Many small updates in docs, CI, etc.
 
 
 v2.6.x

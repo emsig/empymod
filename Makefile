@@ -40,7 +40,7 @@ html-clean:
 	cd docs && rm -rf api/empymod* gallery/*/ _build/ my*.json my*.txt && make html
 
 preview:
-	xdg-open docs/_build/html/index.html
+	python -c "import pathlib, webbrowser; webbrowser.open(pathlib.Path('docs/_build/html/index.html').resolve().as_uri())"
 
 linkcheck:
 	cd docs && make linkcheck
