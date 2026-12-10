@@ -38,7 +38,7 @@ docs = [
     "ipykernel",
     "matplotlib",
     "pickleshare",
-    "sphinx_design",
+    "sphinx-design>=0.8",
     "sphinx_numfig",
     "sphinx_gallery>=0.16",
     "memory_profiler",
