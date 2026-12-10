@@ -20,6 +20,8 @@ Version 2
 - Maintenance
 
   - Changed license declaration in accordance with PEP 639.
+  - Coverage: measure subprocesses too (CLI tests; only if ``coverage>=7.10``
+    is installed).
 
 
 v2.6.x
