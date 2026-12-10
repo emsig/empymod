@@ -57,8 +57,8 @@ void greenfct(int nfreq, int noff, int nlayer, int nlambda, double zsrc, double 
     gamTE = (double complex *) calloc(nfreq * noff * nlayer * nlambda , sizeof(double complex));
     Rp  = (double complex *) calloc(nfreq * noff * nlay * nlambda , sizeof(double complex));
     Rm  = (double complex *) calloc(nfreq * noff * nlay * nlambda , sizeof(double complex));
-    Wu  = (double complex *) malloc(nfreq * noff * nlambda * sizeof(double complex));
-    Wd  = (double complex *) malloc(nfreq * noff * nlambda * sizeof(double complex));
+    Wu  = (double complex *) calloc(nfreq * noff * nlambda, sizeof(double complex));
+    Wd  = (double complex *) calloc(nfreq * noff * nlambda, sizeof(double complex));
     Pu  = (double complex *) malloc(nfreq * noff * nlambda * sizeof(double complex));
     Pd  = (double complex *) malloc(nfreq * noff * nlambda * sizeof(double complex));
 
@@ -212,9 +212,8 @@ void greenfct(int nfreq, int noff, int nlayer, int nlambda, double zsrc, double 
 
             // Direct field, if it is computed in the wavenumber domain
             if (!xdirect) {
-                ddepth = abs(zsrc - zrec);
-                if ((zrec - zsrc) < 0 ) dsign = -1;
-                else dsign = 1;
+                ddepth = fabs(zsrc - zrec);
+                dsign = (zrec > zsrc) - (zrec < zsrc);  // np.sign
 
                 // Swap TM for certain <ab>
                 dfsign = 1;
@@ -222,7 +221,7 @@ void greenfct(int nfreq, int noff, int nlayer, int nlambda, double zsrc, double 
                     dfsign = -1;
                 }
                 //# Multiply by zrec-zsrc-sign for certain <ab>
-                if ((ab == 11 || ab == 12 || ab == 13 || ab == 14 || ab == 15 || ab == 21 || ab == 22 || ab == 23 || ab == 24 || ab == 25)) {
+                if (ab == 13 || ab == 14 || ab == 15 || ab == 23 || ab == 24 || ab == 25 || ab == 31 || ab == 32) {
                     dfsign *= dsign;
                 }
 

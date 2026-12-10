@@ -17,7 +17,9 @@ wavenumber.so: wavenumber.o greenfct.o reflections.o fields.o
 #CFLAGS= -fPIC -Ofast -ftree-loop-vectorize -fopt-info-optimized  -fopt-info-vec-missed  -march=znver2
 #-fopt-info-optimized -fopenmp
 CFLAGS= -fPIC -Ofast -ftree-loop-vectorize -ffast-math -fopt-info-optimized -funroll-all-loops 
-CFLAGS= -fPIC -O3 -ftree-loop-vectorize -funroll-all-loops 
+# Portable (gcc, clang). -fcx-fortran-rules: complex * and / inline, as Numba
+# does; strict C99 calls __muldc3/__divdc3 and is ~2x slower.
+CFLAGS= -fPIC -O3 -fcx-fortran-rules
 #CFLAGS= -fPIC -O0 -g
 
 .SUFFIXES : .o .c 

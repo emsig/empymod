@@ -587,7 +587,8 @@ def check_hankel(ht, htarg, verb):
 
         # If verbose, print Hankel transform information
         if verb > 2:
-            print("   Hankel          :  DLF (Fast Hankel Transform)")
+            kname = " (C-kernel)" if ht == 'cdlf' else ""
+            print(f"   Hankel          :  DLF (Fast Hankel Transform){kname}")
             print(f"     > Filter      :  {targ['dlf'].name}")
             pstr = "     > DLF type    :  "
             if targ['pts_per_dec'] < 0:
@@ -694,7 +695,8 @@ def check_hankel(ht, htarg, verb):
             print(f"     > pts_per_dec :  {targ['pts_per_dec']}")
 
     else:
-        raise ValueError("<ht> must be one of: ['dlf', 'qwe', 'quad'];"
+        raise ValueError("<ht> must be one of: ['dlf', 'cdlf', 'qwe', "
+                         "'quad'];"
                          f" <ht> provided: {ht}.")
 
     # Check remaining arguments.

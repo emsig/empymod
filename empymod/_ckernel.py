@@ -6,21 +6,37 @@ import numpy as np
 
 C_DOUBLEP = ct.POINTER(ct.c_double)
 path = os.path.dirname(os.path.realpath(__file__))
-cwavenumber = np.ctypeslib.load_library("wavenumber", path)
-cgreenfct = np.ctypeslib.load_library("greenfct", path)
-creflections = np.ctypeslib.load_library("reflections", path)
-cfields = np.ctypeslib.load_library("fields", path)
+_LIB = None
+
+
+def clib():
+    """Load wavenumber.so (it holds all four functions) on first use."""
+    global _LIB
+    if _LIB is None:
+        _LIB = ct.CDLL(os.path.join(path, "wavenumber.so"))
+    return _LIB
+
+
+def _input(etaH, etaV, zetaH, zetaV, depth, lambd):
+    """Contiguous complex128/float64 arrays, as the C code reads them."""
+    out = [np.ascontiguousarray(x, dtype=complex)
+           for x in (etaH, etaV, zetaH, zetaV)]
+    out += [np.ascontiguousarray(x, dtype=float) for x in (depth, lambd)]
+    return out
 
 
 def wavenumber(zsrc, zrec, lsrc, lrec, depth, etaH, etaV, zetaH, zetaV, lambd,
                ab, xdirect, msrc, mrec):
     """C-Wrapper for wavenumber."""
+    real = not np.iscomplexobj(etaH)  # Laplace domain: Numba returns real
+    etaH, etaV, zetaH, zetaV, depth, lambd = _input(
+            etaH, etaV, zetaH, zetaV, depth, lambd)
     nfreq, nlayer = etaH.shape
     noff, nlambda = lambd.shape
     PJ0 = np.zeros((nfreq, noff, nlambda), dtype=complex)
     PJ1 = np.zeros((nfreq, noff, nlambda), dtype=complex)
     PJ0b = np.zeros((nfreq, noff, nlambda), dtype=complex)
-    cwavenumber.wavenumber(
+    clib().wavenumber(
         int(nfreq),
         int(noff),
         int(nlayer),
@@ -49,17 +65,23 @@ def wavenumber(zsrc, zrec, lsrc, lrec, depth, etaH, etaV, zetaH, zetaV, lambd,
         PJ0b = None
     if ab in [33, ]:
         PJ1 = None
+    if real:
+        PJ0, PJ1, PJ0b = (None if x is None else x.real
+                          for x in (PJ0, PJ1, PJ0b))
     return PJ0, PJ1, PJ0b
 
 
 def greenfct(zsrc, zrec, lsrc, lrec, depth, etaH, etaV, zetaH, zetaV, lambd,
              ab, xdirect, msrc, mrec):
     """C-Wrapper for greenfct."""
+    real = not np.iscomplexobj(etaH)  # Laplace domain: Numba returns real
+    etaH, etaV, zetaH, zetaV, depth, lambd = _input(
+            etaH, etaV, zetaH, zetaV, depth, lambd)
     nfreq, nlayer = etaH.shape
     noff, nlambda = lambd.shape
     GTM = np.zeros((nfreq, noff, nlambda), dtype=complex)
     GTE = np.zeros((nfreq, noff, nlambda), dtype=complex)
-    cgreenfct.greenfct(
+    clib().greenfct(
         int(nfreq),
         int(noff),
         int(nlayer),
@@ -81,6 +103,8 @@ def greenfct(zsrc, zrec, lsrc, lrec, depth, etaH, etaV, zetaH, zetaV, lambd,
         GTM.ctypes.data_as(C_DOUBLEP),
         GTE.ctypes.data_as(C_DOUBLEP),
     )
+    if real:
+        GTM, GTE = GTM.real, GTE.real
     return GTM, GTE
 
 
@@ -92,7 +116,7 @@ def reflections(depth, e_zH, Gam, lrec, lsrc):
     nl = maxl-minl+1
     Rp = np.zeros((nfreq, noff, nl, nlambda), dtype=complex)
     Rm = np.zeros((nfreq, noff, nl, nlambda), dtype=complex)
-    creflections.reflections(
+    clib().reflections(
         int(nfreq),
         int(noff),
         int(nlayer),
@@ -110,10 +134,10 @@ def reflections(depth, e_zH, Gam, lrec, lsrc):
 
 def fields(depth, Rp, Rm, Gam, lrec, lsrc, zsrc, ab, TM):
     """C-Wrapper for fields."""
-    nfreq, noff, nlayer, nlambda = Rp.shape
+    nfreq, noff, nlayer, nlambda = Gam.shape
     Pu = np.zeros((nfreq, noff, nlambda), dtype=complex)
     Pd = np.zeros((nfreq, noff, nlambda), dtype=complex)
-    cfields.fields(
+    clib().fields(
         int(nfreq),
         int(noff),
         int(nlayer),
