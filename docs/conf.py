@@ -87,6 +87,9 @@ source_suffix = '.rst'
 # The master toctree document.
 master_doc = 'index'
 
+# sphinx-design: only the card-header/card-footer directives, no ^^^/+++.
+sd_card_legacy_separators = False
+
 # General information about the project.
 project = 'empymod'
 author = 'The emsig community'
