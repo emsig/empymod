@@ -40,11 +40,11 @@ plt.style.use('ggplot')
 # Times (s)
 t = np.logspace(-2, 1, 301)
 
-# Model
+# The z-axis points upwards, with the air–earth interface at z = 0.
 model = {
-    'src': [0, 0, 0.001],           # Src at origin, slightly below interface
-    'rec': [6000, 0, 0.0001],       # 6 km off., in-line, slightly bel. interf.
-    'depth': [0, 2000, 2100],       # Target of 100 m at 2 km depth
+    'src': [0, 0, -0.001],          # Source 1 mm below the surface
+    'rec': [6000, 0, -0.0001],      # Receiver 0.1 mm below, 6 km offset
+    'depth': [0, -2000, -2100],     # Target of 100 m at 2 km depth
     'res': [2e14, 10, 100, 10],     # Res: [air, overb., target, half-space]
     'epermH': [1, 1, 1, 1],         # El. permittivity: default values
     'freqtime': t,                  # Times
@@ -76,14 +76,13 @@ res_0 = empymod.dipole(**model)
 # As it can be seen, setting :math:`\varepsilon_{air} =` 0 improves the land
 # CSEM result significantly for earlier times, where the signal should be zero.
 
-plt.figure()
-
-plt.title('Time domain impulse response')
-plt.semilogx(t, res_1, label=r'$\varepsilon_{air}=1$')
-plt.semilogx(t, res_0, label=r'$\varepsilon_{air}=0$')
-plt.xlabel(r'Time $[s]$')
-plt.ylabel(r'Amplitude $[V/(m\,s)]$')
-plt.legend()
+fig, ax = plt.subplots(constrained_layout=True)
+ax.set_title('Time-domain impulse response')
+ax.semilogx(t, res_1, label='Air ε = 1')
+ax.semilogx(t, res_0, label='Air ε = 0')
+ax.set_xlabel('Time (s)')
+ax.set_ylabel('Amplitude (V/(m s))')
+ax.legend()
 
 ###############################################################################
 # Version 1.7.0 and older
