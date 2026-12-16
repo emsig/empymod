@@ -5,6 +5,10 @@ build:
   os: "ubuntu-24.04"
   tools:
     python: "3.14"
+  jobs:
+    # Soft dependency for the gradient example; not (yet) on PyPI.
+    post_install:
+      - python -m pip install git+https://github.com/emsig/empygrad
 
 # Build documentation in the docs/ directory with Sphinx
 sphinx:
