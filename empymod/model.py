@@ -72,7 +72,8 @@ def __dir__():
 
 def bipole(src, rec, depth, res, freqtime, signal=None, aniso=None,
            epermH=None, epermV=None, mpermH=None, mpermV=None, msrc=False,
-           srcpts=1, mrec=False, recpts=1, strength=0, **kwargs):
+           srcpts=1, mrec=False, recpts=1, strength=0, gradient=False,
+           **kwargs):
     r"""Return EM fields due to arbitrary rotated, finite length EM dipoles.
 
     Calculate the electromagnetic frequency- or time-domain field due to
@@ -349,6 +350,11 @@ def bipole(src, rec, depth, res, freqtime, signal=None, aniso=None,
         contain at least the keyword ``'func'``, containing the actual
         function, but can contain any other parameters too.
 
+    gradient : bool, default: False
+        If True, return ``(EM, J)``, where ``J`` is the Jacobian with respect
+        to ``res`` (trailing axis over layers). Currently resistivity only;
+        requires the soft dependency empygrad.
+
 
     Returns
     -------
@@ -428,6 +434,25 @@ def bipole(src, rec, depth, res, freqtime, signal=None, aniso=None,
        Out[2]: (1.6880934577857306e-10-3.083031298956568e-10j)
 
     """
+    # Crude wrapper for empygrad
+    if gradient:
+        try:
+            import empygrad
+        except ImportError:
+            empygrad = None
+        if empygrad:
+            return empygrad.bipole(
+                src, rec, depth, res, freqtime, signal, aniso, epermH, epermV,
+                mpermH, mpermV, msrc, srcpts, mrec, recpts, strength,
+                gradient=gradient, **kwargs
+            )
+        else:
+            msg = (
+                "empygrad is missing"
+            )
+            warnings.warn(msg, UserWarning)
+            return False
+
     # Get kwargs with defaults.
     out = get_kwargs(
         [
@@ -661,7 +686,8 @@ def bipole(src, rec, depth, res, freqtime, signal=None, aniso=None,
 
 
 def dipole(src, rec, depth, res, freqtime, signal=None, ab=11, aniso=None,
-           epermH=None, epermV=None, mpermH=None, mpermV=None, **kwargs):
+           epermH=None, epermV=None, mpermH=None, mpermV=None, gradient=False,
+           **kwargs):
     r"""Return EM fields due to infinitesimal small EM dipoles.
 
     Calculate the electromagnetic frequency- or time-domain field due to
@@ -796,6 +822,11 @@ def dipole(src, rec, depth, res, freqtime, signal=None, ab=11, aniso=None,
         contain at least the keyword ``'func'``, containing the actual
         function, but can contain any other parameters too.
 
+    gradient : bool, default: False
+        If True, return ``(EM, J)``, where ``J`` is the Jacobian with respect
+        to ``res`` (trailing axis over layers). Currently resistivity only;
+        requires the soft dependency empygrad.
+
 
     Returns
     -------
@@ -829,6 +860,25 @@ def dipole(src, rec, depth, res, freqtime, signal=None, ab=11, aniso=None,
        Out[1]: (1.6880934577857306e-10-3.083031298956568e-10j)
 
     """
+
+    # Crude wrapper for empygrad
+    if gradient:
+        try:
+            import empygrad
+        except ImportError:
+            empygrad = None
+        if empygrad:
+            return empygrad.dipole(
+                src, rec, depth, res, freqtime, signal, ab, aniso, epermH,
+                epermV, mpermH, mpermV, gradient=gradient, **kwargs
+            )
+        else:
+            msg = (
+                "empygrad is missing"
+            )
+            warnings.warn(msg, UserWarning)
+            return False
+
     # Get kwargs with defaults.
     out = get_kwargs(
         [

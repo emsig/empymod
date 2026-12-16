@@ -6,9 +6,21 @@ Version 2
 ~~~~~~~~~
 
 
-v2.6.x
+v2.7.x
 """"""
 
+*latest*
+--------
+
+- New keyword ``gradient`` in ``bipole`` and ``dipole``: if True, they return
+  ``(EM, J)``, where ``J`` is the analytical Jacobian with respect to the layer
+  resistivities. The computation is delegated to the soft dependency
+  `empygrad <https://github.com/emsig/empygrad>`_. New gallery example
+  *Resistivity gradient (Jacobian)*.
+
+
+v2.6.x
+""""""
 
 v2.6.3: Fastmath everywhere
 ---------------------------
