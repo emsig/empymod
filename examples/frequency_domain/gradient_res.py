@@ -53,6 +53,9 @@ inp = {
 # Field and Jacobian
 # ------------------
 #
+# Analytical
+# ~~~~~~~~~~
+#
 # With ``gradient=True`` the function returns a tuple ``(field, jac)``; the
 # Jacobian has the shape of the field plus a trailing axis over the layers,
 # ``jac[..., k]`` being the derivative of the field with respect to ``res[k]``.
@@ -63,6 +66,9 @@ print(f"Field shape   : {field.shape}")
 print(f"Jacobian shape: {jac.shape}")
 
 ###############################################################################
+# Finite differences
+# ~~~~~~~~~~~~~~~~~~
+#
 # For comparison, we compute the Jacobian with central finite differences
 # (relative step ``h``), which costs two forward computations per layer.
 
@@ -78,6 +84,9 @@ for k in range(len(res)):
     jac_fd[:, k] = (f_p - f_m)/(2*h*res[k])
 
 ###############################################################################
+# Plot
+# ~~~~
+#
 # The figure shows the amplitude of the field and the amplitude of the
 # Jacobian per subsurface layer (analytical as lines, finite differences as
 # dots), and the relative difference between the two. The sensitivity to the
@@ -106,6 +115,9 @@ plt.show()
 ###############################################################################
 # Computation time
 # ----------------
+#
+# Compute
+# ~~~~~~~
 #
 # The analytical Jacobian requires a single call, whereas finite differences
 # require repeated forward computations for ``n`` layers: ``2n`` for central
@@ -178,6 +190,8 @@ for n in n_layers:
           f"central {t_cd[-1]:7.4f} s; forward {t_fd[-1]:7.4f} s")
 
 ###############################################################################
+# Plot
+# ~~~~
 
 fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(9, 4), constrained_layout=True)
 
