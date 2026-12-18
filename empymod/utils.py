@@ -484,7 +484,6 @@ def check_frequency(freq, res, aniso, epermH, epermV, mpermH, mpermV, verb):
         Parameters zetaH/zetaV, same size as provided resistivity.
 
     """
-    global _min_freq
 
     # Check if the user provided a model for etaH/etaV/zetaH/zetaV
     if isinstance(res, dict):
@@ -764,7 +763,6 @@ def check_model(depth, res, aniso, epermH, epermV, mpermH, mpermV, xdirect,
         and mpermV are in all layers the same).
 
     """
-    global _min_res
 
     # Check depth
     if depth is None:
@@ -1312,7 +1310,6 @@ def check_time_only(time, signal, verb, new=False):
         Only returned if new=True.
 
     """
-    global _min_time
 
     # Check time
     time = _check_var(time, float, 1, 'time')
@@ -1391,7 +1388,6 @@ def check_waveform(time, nodes, amplitudes, verb, signal=0, nquad=3):
         function.
 
     """
-    global _min_time
 
     # Waveform segments.
     dt = np.diff(nodes)
@@ -1633,7 +1629,6 @@ def get_geo_fact(ab, srcazm, srcdip, recazm, recdip, msrc, mrec):
         Geometrical scaling factor.
 
     """
-    global _min_angle
 
     # Get current direction for source and receiver
     fis = ab % 10
@@ -1739,7 +1734,6 @@ def get_off_ang(src, rec, nsrc, nrec, verb):
         Angles
 
     """
-    global _min_off
 
     # Pre-allocate off and angle
     off = np.empty((nrec*nsrc,))
@@ -1827,7 +1821,6 @@ def get_azm_dip(inp, iz, ninpz, intpts, isdipole, strength, name, verb):
         Factors from source/receiver length and source strength.
 
     """
-    global _min_off
 
     # Get this dipole
     if ninpz == 1:  # If there is only one distinct depth, all at once

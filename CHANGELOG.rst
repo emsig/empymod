@@ -30,6 +30,7 @@ Version 2
     ``make preview`` works on all platforms.
   - ``make pytest`` stops at the first failing command
     (``.SHELLFLAGS := -ec``).
+  - Removed unneeded ``global`` statements in ``utils`` (flake8 F824).
 
 
 v2.6.x

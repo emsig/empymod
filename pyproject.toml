@@ -74,7 +74,6 @@ version_file = "empymod/version.py"
 [tool.flake8]
 per-file-ignores = [
     "__init__.py: F401",
-    "utils.py: F824",
 ]
 
 [tool.coverage.run]
