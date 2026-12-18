@@ -297,7 +297,7 @@ def bipole(src, rec, depth, res, freqtime, signal=None, aniso=None,
 
         - If ``ft='fftlog'``:
 
-          - ``pts_per_dec``: sampels per decade (default: 10)
+          - ``pts_per_dec``: points per decade (default: 10)
           - ``add_dec``: additional decades [left, right] (default: [-2, 1])
           - ``q``: exponent of power law bias (default: 0); -1 <= q <= 1
 

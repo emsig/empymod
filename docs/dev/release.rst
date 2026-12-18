@@ -1,24 +1,31 @@
 Making a release
 ================
 
-Making a release is by now straight forward. Creating a «New Release» on GitHub
-will trigger all the required things. However, there are still a few things to
-do beforehand and a few things to check afterwards.
+Creating a «New Release» on GitHub triggers the deployment. A few things have
+to be done beforehand and checked afterwards.
 
-1. Update ``CHANGELOG.rst``.
+1. Update ``CHANGELOG.rst``: rename the section ``*latest*`` to the new
+   version, ``vX.Y.Z: Short title``, with the date, within its series
+   (``vX.Y.x``). Merge it into ``main``.
 
-2. Push it to GitHub, create a release tagging it.
+2. Create a «New Release» on GitHub with the tag ``vX.Y.Z``. The version
+   number of the package comes from this tag (``setuptools-scm``).
 
-3. Tagging it on GitHub will automatically deploy it to PyPi, which in turn
-   will create a PR for the conda-forge `feedstock
-   <https://github.com/conda-forge/empymod-feedstock>`_. The PR will be
-   automatically merged. (Note: if the dependencies change or the minimum
-   Python version or other installation things then the feedstock has to be
-   updated manually!)
+3. The release triggers the ``deploy`` job of the workflow ``linux.yml``, which
+   uploads to `PyPI <https://pypi.org/project/empymod>`_ with trusted
+   publishing (no tokens): PyPI and Test PyPI accept uploads from the workflow
+   ``linux.yml`` in the GitHub environment ``pypi``. Renaming the workflow file
+   requires updating the publisher on both sites.
 
-4. After releasing it, check that:
+4. The new version on PyPI makes the conda-forge bot open a PR in the
+   `feedstock <https://github.com/conda-forge/empymod-feedstock>`_. It is not
+   merged automatically: a maintainer has to check and merge it. If the
+   dependencies, the minimum Python version (``python_min``), or the build
+   requirements changed, the recipe has to be updated in that PR.
 
-  - `PyPi <https://pypi.org/project/empymod>`_ deployed;
+5. After the release, check that:
+
+  - `PyPI <https://pypi.org/project/empymod>`_ deployed;
   - `conda-forge <https://anaconda.org/conda-forge/empymod>`_ deployed;
   - `Zenodo <https://doi.org/10.5281/zenodo.593094>`_ minted a DOI;
   - `empymod.emsig.xyz <https://empymod.emsig.xyz>`_ created a tagged version.
@@ -30,12 +37,14 @@ CI automatic and manual bits
 Automatic
 `````````
 
-- Testing on `Github Actions <https://github.com/emsig/empymod/actions>`_
+- Testing on `GitHub Actions <https://github.com/emsig/empymod/actions>`_
   includes:
 
-  - Tests using ``pytest`` (Linux, MacOS, Windows)
+  - Tests using ``pytest`` (Linux, macOS, Windows)
   - Linting / code style with ``flake8``
   - Ensure all http(s)-links work (``sphinx -b linkcheck``)
+  - Every push to ``main`` is uploaded to `Test PyPI
+    <https://test.pypi.org/project/empymod>`_; releases to PyPI.
 
 - Line-coverage with ``pytest-cov`` on `Coveralls
   <https://coveralls.io/github/emsig/empymod>`_
@@ -43,6 +52,7 @@ Automatic
   <https://app.codacy.com/gh/emsig/empymod/dashboard>`_
 - Manual on `ReadTheDocs <https://empymod.emsig.xyz/en/latest>`_
 - DOI minting on `Zenodo <https://doi.org/10.5281/zenodo.593094>`_
+- Updates of the GitHub Actions with Dependabot (one PR per month)
 
 Manual
 ``````
@@ -54,22 +64,14 @@ Manual
 Useful things
 -------------
 
-The following info was from the time when we still manually deployed. Now
-every push to main triggers a test to Test-PyPI, so things can be verified
-there. However, these hints my still be useful at some point.
+- To check the package locally before a release (e.g., if the README
+  changed), build it and check it with ``twine``::
 
-- If there were changes to README, check it with::
+       python -m build
+       twine check dist/*
 
-       python setup.py --long-description | rst2html.py --no-raw > index.html
+- Every push to ``main`` is on Test PyPI, so a version can be installed from
+  there before the release::
 
-- If unsure about something, test it first on testpypi (requires ~/.pypirc)::
-
-       ~/anaconda3/bin/twine upload dist/* -r testpypi
-
-- If unsure, test the test-pypi for conda if the skeleton builds::
-
-       conda skeleton pypi --pypi-url https://test.pypi.io/pypi/ empymod
-
-- If it fails, you might have to install ``python3-setuptools``::
-
-       sudo apt install python3-setuptools
+       pip install -i https://test.pypi.org/simple/ \
+           --extra-index-url https://pypi.org/simple/ empymod
