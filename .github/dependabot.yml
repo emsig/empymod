@@ -1,0 +1,12 @@
+# Keep the GitHub Actions in the workflows up to date.
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "monthly"
+    # One PR for all action updates.
+    groups:
+      actions:
+        patterns:
+          - "*"

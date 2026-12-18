@@ -19,10 +19,17 @@ Version 2
 
 - Maintenance
 
-  - Changed license declaration in accordance with PEP 639.
-  - Coverage: measure subprocesses too (CLI tests; only if ``coverage>=7.10``
-    is installed).
-  - Many small updates in docs, CI, etc.
+  - Minimum Python 3.12 (testing 3.12 to 3.15; SPEC 0).
+  - License declaration according to PEP 639 (requires ``setuptools>=77``).
+  - Deploy with PyPI trusted publishing; Dependabot for the GitHub Actions.
+  - Coverage: official Coveralls action with LCOV (``coveralls`` removed from
+    the ``tests`` extra); measures subprocesses (CLI tests; with
+    ``coverage>=7.10``).
+  - Docs: ``card-header``/``card-footer`` directives (requires
+    ``sphinx-design>=0.8``); RTD with Ubuntu 24.04 and Python 3.14;
+    ``make preview`` works on all platforms.
+  - ``make pytest`` stops at the first failing command
+    (``.SHELLFLAGS := -ec``).
 
 
 v2.6.x

@@ -20,6 +20,7 @@ dev-install:
 	python -m pip install -e .[all]
 
 .ONESHELL:
+.SHELLFLAGS := -ec
 pytest:
 	cp tests/matplotlibrc .
 	rm -rf .coverage htmlcov/ .pytest_cache/
@@ -49,7 +50,7 @@ clean:
 	python -m pip uninstall empymod -y
 	rm -rf build/ dist/ .eggs/ empymod.egg-info/ empymod/version.py  # build
 	rm -rf */__pycache__/ */*/__pycache__/      # python cache
-	rm -rf .coverage htmlcov/ .pytest_cache/    # tests and coverage
+	rm -rf .coverage .coverage.* coverage.lcov htmlcov/ .pytest_cache/  # tests and coverage
 	rm -rf docs/gallery/*/ docs/gallery/*.zip docs/_build/ docs/api/empymod* docs/my*.json docs/my*.txt # docs
 	rm -rf matplotlibrc docs/savefig
 	rm -rf filters/ examples/educational/filters/
