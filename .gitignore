@@ -13,6 +13,8 @@ docs/sg_execution_times.rst
 # Pytest and coverage related
 htmlcov
 .coverage
+.coverage.*
+coverage.lcov
 .pytest_cache/
 
 # Examples related
