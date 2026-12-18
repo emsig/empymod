@@ -15,7 +15,6 @@ from scipy.special import erf
 import matplotlib.pyplot as plt
 from scipy.constants import mu_0       # Permeability of free space  [H/m]
 plt.style.use('ggplot')
-colors = [color['color'] for color in list(plt.rcParams['axes.prop_cycle'])]
 
 ###############################################################################
 # Analytical solutions
@@ -101,22 +100,23 @@ def ee_xx_step(res, aniso, off, time):
 
 
 ###############################################################################
-# Example 1: Source and receiver at z=0m
-# --------------------------------------
+# Example 1: Source and receiver just below the surface
+# -----------------------------------------------------
 #
-# Comparison with analytical solution; put 1 mm below the interface, as they
-# would be regarded as in the air by `emmod` otherwise.
+# Put both dipoles 1 mm below the surface to approximate the analytical
+# solution. With only one interface, include negative infinity in
+# ``depth`` to specify that z increases upwards.
 
-src = [0, 0, 0.001]          # Source at origin, slightly below interface
-rec = [6000, 0, 0.001]       # Receivers in-line, 0.5m below interface
+src = [0, 0, -0.001]         # Source 1 mm below the surface
+rec = [6000, 0, -0.001]      # In-line receiver, 6 km offset
 res = [2e14, 10]             # Resistivity: [air, half-space]
 aniso = [1, 2]               # Anisotropy: [air, half-space]
 eperm = [0, 1]               # Set el. perm. of air to 0 because of num. noise
 t = np.logspace(-2, 1, 301)  # Desired times (s)
 
 # Collect parameters
-inparg = {'src': src, 'rec': rec, 'depth': 0, 'freqtime': t, 'res': res,
-          'aniso': aniso, 'epermH': eperm, 'ht': 'dlf', 'verb': 2}
+inparg = {'src': src, 'rec': rec, 'depth': [0, -np.inf], 'freqtime': t,
+          'res': res, 'aniso': aniso, 'epermH': eperm, 'ht': 'dlf', 'verb': 2}
 
 ###############################################################################
 # Impulse response
@@ -150,30 +150,29 @@ fft = empymod.dipole(
 # It only computed 60 frequencies, and then interpolated the rest, as it
 # requires regularly spaced data.
 
-plt.figure()
-plt.title(r'Impulse response for HS-model, $r=$' +
-          str(int(rec[0]/1000)) + ' km.')
-plt.xlabel('Time (s)')
-plt.ylabel(r'Amplitude (V/m)')
-plt.semilogx(t, ex, 'k-', label='Analytical')
-plt.semilogx(t, qwe, 'C0-', label='QWE')
-plt.semilogx(t, sin, 'C1--', label='Sine Filter')
-plt.semilogx(t, ftl, 'C2-.', label='FFTLog')
-plt.semilogx(t, fft, 'C3:', label='FFT')
-plt.legend(loc='best')
-plt.ylim([-.1*np.max(ex), 1.1*np.max(ex)])
+fig, ax = plt.subplots(constrained_layout=True)
+ax.set_title(f'Impulse response, r = {rec[0]/1000:g} km')
+ax.set_xlabel('Time (s)')
+ax.set_ylabel('Amplitude (V/m)')
+ax.semilogx(t, ex, 'k-', label='Analytical')
+ax.semilogx(t, qwe, 'C0-', label='QWE')
+ax.semilogx(t, sin, 'C1--', label='Sine Filter')
+ax.semilogx(t, ftl, 'C2-.', label='FFTLog')
+ax.semilogx(t, fft, 'C3:', label='FFT')
+ax.legend(loc='best')
+ax.set_ylim([-.1*np.max(ex), 1.1*np.max(ex)])
 
 ###############################################################################
 
-plt.figure()
-plt.title('Error')
-plt.xlabel('Time (s)')
-plt.ylabel('Relative error (-)')
-plt.loglog(t, abs(qwe-ex)/ex, 'C0-', label='QWE')
-plt.plot(t, abs(sin-ex)/ex, 'C1--', label='Sine Filter')
-plt.plot(t, abs(ftl-ex)/ex, 'C2-.', label='FFTLog')
-plt.plot(t, abs(fft-ex)/ex, 'C3:', label='FFT')
-plt.legend(loc='best')
+fig, ax = plt.subplots(constrained_layout=True)
+ax.set_title('Error')
+ax.set_xlabel('Time (s)')
+ax.set_ylabel('Relative error (-)')
+ax.loglog(t, abs(qwe-ex)/ex, 'C0-', label='QWE')
+ax.plot(t, abs(sin-ex)/ex, 'C1--', label='Sine Filter')
+ax.plot(t, abs(ftl-ex)/ex, 'C2-.', label='FFTLog')
+ax.plot(t, abs(fft-ex)/ex, 'C3:', label='FFT')
+ax.legend(loc='best')
 
 ###############################################################################
 # => The error is comparable in all cases. `FFT` is not too good at later
@@ -207,27 +206,26 @@ ftl = empymod.dipole(**inparg, ft='fftlog', ftarg={'q': -0.6})
 # - Sine: 116 (5.33905E-06 - 52028 Hz)
 # - FFTLog: 60 (0.000178575 - 141.847 Hz)
 
-plt.figure()
-plt.title(r'Switch-on response for HS-model, $r=$' +
-          str(int(rec[0]/1000)) + ' km.')
-plt.xlabel('Time (s)')
-plt.ylabel('Amplitude (V/m)')
-plt.semilogx(t, ex, 'k-', label='Analytical')
-plt.semilogx(t, qwe, 'C0-', label='QWE')
-plt.semilogx(t, sin, 'C1--', label='Sine Filter')
-plt.semilogx(t, ftl, 'C2-.', label='FFTLog')
-plt.legend(loc='best')
+fig, ax = plt.subplots(constrained_layout=True)
+ax.set_title(f'Switch-on response, r = {rec[0]/1000:g} km')
+ax.set_xlabel('Time (s)')
+ax.set_ylabel('Amplitude (V/m)')
+ax.semilogx(t, ex, 'k-', label='Analytical')
+ax.semilogx(t, qwe, 'C0-', label='QWE')
+ax.semilogx(t, sin, 'C1--', label='Sine Filter')
+ax.semilogx(t, ftl, 'C2-.', label='FFTLog')
+ax.legend(loc='best')
 
 ###############################################################################
 
-plt.figure()
-plt.title('Error')
-plt.xlabel('Time (s)')
-plt.ylabel('Relative error (-)')
-plt.loglog(t, abs(qwe-ex)/ex, 'C0-', label='QWE')
-plt.plot(t, abs(sin-ex)/ex, 'C1--', label='Sine Filter')
-plt.plot(t, abs(ftl-ex)/ex, 'C2-.', label='FFTLog')
-plt.legend(loc='best')
+fig, ax = plt.subplots(constrained_layout=True)
+ax.set_title('Error')
+ax.set_xlabel('Time (s)')
+ax.set_ylabel('Relative error (-)')
+ax.loglog(t, abs(qwe-ex)/ex, 'C0-', label='QWE')
+ax.plot(t, abs(sin-ex)/ex, 'C1--', label='Sine Filter')
+ax.plot(t, abs(ftl-ex)/ex, 'C2-.', label='FFTLog')
+ax.legend(loc='best')
 
 ###############################################################################
 # Switch-off
@@ -249,43 +247,46 @@ ftl = empymod.dipole(**inparg, ft='fftlog', ftarg={'add_dec': [-5, 3]})
 
 ###############################################################################
 
-plt.figure()
-plt.title(r'Switch-off response for HS-model, $r=$' +
-          str(int(rec[0]/1000)) + ' km.')
-plt.xlabel('Time (s)')
-plt.ylabel('Amplitude (V/m)')
-plt.semilogx(t, ex, 'k-', label='Analytical')
-plt.semilogx(t, qwe, 'C0-', label='QWE')
-plt.semilogx(t, sin, 'C1--', label='Cosine/Sine Filter')
-plt.semilogx(t, ftl, 'C2-.', label='FFTLog')
-plt.legend(loc='best')
+fig, ax = plt.subplots(constrained_layout=True)
+ax.set_title(f'Switch-off response, r = {rec[0]/1000:g} km')
+ax.set_xlabel('Time (s)')
+ax.set_ylabel('Amplitude (V/m)')
+ax.semilogx(t, ex, 'k-', label='Analytical')
+ax.semilogx(t, qwe, 'C0-', label='QWE')
+ax.semilogx(t, sin, 'C1--', label='Cosine/Sine Filter')
+ax.semilogx(t, ftl, 'C2-.', label='FFTLog')
+ax.legend(loc='best')
 
 ###############################################################################
 
-plt.figure()
-plt.title('Error')
-plt.xlabel('Time (s)')
-plt.ylabel('Relative error (-)')
-plt.loglog(t, abs(qwe-ex)/ex, 'C0-', label='QWE')
-plt.plot(t, abs(sin-ex)/ex, 'C1--', label='Sine Filter')
-plt.plot(t, abs(ftl-ex)/ex, 'C2-.', label='FFTLog')
-plt.legend(loc='best')
+fig, ax = plt.subplots(constrained_layout=True)
+ax.set_title('Error')
+ax.set_xlabel('Time (s)')
+ax.set_ylabel('Relative error (-)')
+ax.loglog(t, abs(qwe-ex)/ex, 'C0-', label='QWE')
+ax.plot(t, abs(sin-ex)/ex, 'C1--', label='Sine Filter')
+ax.plot(t, abs(ftl-ex)/ex, 'C2-.', label='FFTLog')
+ax.legend(loc='best')
 
 ###############################################################################
 # Example 2: Air-seawater-halfspace
 # ---------------------------------
 #
 # In seawater the transformation is generally much easier, as we do not have
-# the step or the impules at zero time.
+# the step or the impulse at zero time.
+#
+# With z increasing upwards, a receiver exactly at the seafloor belongs to
+# the subsurface. Use the next representable z towards the surface to keep
+# the receiver on the water side of the interface.
 
-src = [0, 0, 950]            # Source 50 m above seabottom
-rec = [6000, 0, 1000]        # Receivers in-line, at seabottom
+src = [0, 0, -950]           # Source 50 m above the seafloor
+rec = [6000, 0, np.nextafter(-1000., 0.)]
 res = [1e23, 1/3, 10]        # Resistivity: [air, water, half-space]
 aniso = [1, 1, 2]            # Anisotropy: [air, water, half-space]
 t = np.logspace(-2, 1, 301)  # Desired times (s)
 
 # Collect parameters
-inparg = {'src': src, 'rec': rec, 'depth': [0, 1000], 'freqtime': t,
+inparg = {'src': src, 'rec': rec, 'depth': [0, -1000], 'freqtime': t,
           'res': res, 'aniso': aniso, 'ht': 'dlf', 'verb': 2}
 
 ###############################################################################
@@ -313,16 +314,15 @@ fft = empymod.dipole(
 # - FFTLog: 60 (0.000178575 - 141.847 Hz)
 # - FFT: 46 (0.001 - 32.768 Hz)
 
-plt.figure()
-plt.title(r'Impulse response for HS-model, $r=$' +
-          str(int(rec[0]/1000)) + ' km.')
-plt.xlabel('Time (s)')
-plt.ylabel(r'Amplitude (V/m)')
-plt.semilogx(t, qwe, 'C0-', label='QWE')
-plt.semilogx(t, sin, 'C1--', label='Sine Filter')
-plt.semilogx(t, ftl, 'C2-.', label='FFTLog')
-plt.semilogx(t, fft, 'C3:', label='FFT')
-plt.legend(loc='best')
+fig, ax = plt.subplots(constrained_layout=True)
+ax.set_title(f'Marine impulse response, r = {rec[0]/1000:g} km')
+ax.set_xlabel('Time (s)')
+ax.set_ylabel('Amplitude (V/m)')
+ax.semilogx(t, qwe, 'C0-', label='QWE')
+ax.semilogx(t, sin, 'C1--', label='Sine Filter')
+ax.semilogx(t, ftl, 'C2-.', label='FFTLog')
+ax.semilogx(t, fft, 'C3:', label='FFT')
+ax.legend(loc='best')
 
 ###############################################################################
 # Step response
@@ -343,15 +343,15 @@ ftl = empymod.dipole(**inparg, ft='fftlog', ftarg={'add_dec': [-2, 4]})
 # - Sine: 116 (5.33905E-06 - 52028 Hz)
 # - FFTLog: 90 (0.000178575 - 141847 Hz)
 
-plt.figure()
-plt.title(r'Step response for HS-model, $r=$' + str(int(rec[0]/1000)) + ' km.')
-plt.xlabel('Time (s)')
-plt.ylabel('Amplitude (V/m)')
-plt.semilogx(t, qwe, 'C0-', label='QWE')
-plt.semilogx(t, sin, 'C1--', label='Sine Filter')
-plt.semilogx(t, ftl, 'C2-.', label='FFTLog')
-plt.ylim([-.1e-12, 1.5*qwe.max()])
-plt.legend(loc='best')
+fig, ax = plt.subplots(constrained_layout=True)
+ax.set_title(f'Marine step response, r = {rec[0]/1000:g} km')
+ax.set_xlabel('Time (s)')
+ax.set_ylabel('Amplitude (V/m)')
+ax.semilogx(t, qwe, 'C0-', label='QWE')
+ax.semilogx(t, sin, 'C1--', label='Sine Filter')
+ax.semilogx(t, ftl, 'C2-.', label='FFTLog')
+ax.set_ylim([-.1e-12, 1.5*qwe.max()])
+ax.legend(loc='best')
 
 ###############################################################################
 
