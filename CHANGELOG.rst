@@ -6,35 +6,34 @@ Version 2
 ~~~~~~~~~
 
 
-*latest*
-""""""""
+v2.6.x
+""""""
 
-- Bug fix to actually use `pts_per_dec` points (or close to) in FFTLog,
-  reported by @rcgiri-physics. (Before, it was likely less if start/end-time
-  were not integer log10 numbers (difference should be tiny).
 
-- Tests
+v2.6.2: FFTLog fix; Python 3.12
+-------------------------------
 
-  - @CAOShurong added a comparison test to SimPEG for IP/Q.
+**2026-12-18**
+
+- Bug fix: FFTLog used fewer frequencies than ``pts_per_dec`` asked for if
+  the time range (including ``add_dec``) did not span a whole number of
+  decades; results change slightly. A too short time range now raises a clear
+  error. Reported by @rcgiri-physics in `#258
+  <https://github.com/emsig/empymod/issues/258>`_.
+
+- Tests: comparison of ``ip_and_q`` with SimPEG, by @CAOShurong.
 
 - Maintenance
 
-  - Minimum Python 3.12 (testing 3.12 to 3.15; SPEC 0).
+  - Minimum Python 3.12 (SPEC 0; tested with 3.12 to 3.15).
   - License declaration according to PEP 639 (requires ``setuptools>=77``).
-  - Deploy with PyPI trusted publishing; Dependabot for the GitHub Actions.
-  - Coverage: official Coveralls action with LCOV (``coveralls`` removed from
-    the ``tests`` extra); measures subprocesses (CLI tests; with
-    ``coverage>=7.10``).
+  - CI: PyPI trusted publishing; Dependabot for the GitHub Actions; official
+    Coveralls action with LCOV, including subprocesses (``coveralls`` is no
+    longer in the ``tests`` extra).
   - Docs: ``card-header``/``card-footer`` directives (requires
-    ``sphinx-design>=0.8``); RTD with Ubuntu 24.04 and Python 3.14;
-    ``make preview`` works on all platforms.
-  - ``make pytest`` stops at the first failing command
-    (``.SHELLFLAGS := -ec``).
-  - Removed unneeded ``global`` statements in ``utils`` (flake8 F824).
-
-
-v2.6.x
-""""""
+    ``sphinx-design>=0.8``); RTD with Ubuntu 24.04 and Python 3.14.
+  - Development: ``make preview`` works on all platforms, ``make pytest``
+    stops at the first error; removed unneeded ``global`` statements.
 
 
 v2.6.1: Fix for numba v0.68
