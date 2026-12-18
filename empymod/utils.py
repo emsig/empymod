@@ -1191,6 +1191,14 @@ def check_time(time, signal, ft, ftarg, verb, new=False):
         maxf = np.log10(1/time.min()) + targ['add_dec'][1]
         n = np.int64((maxf - minf)*targ['pts_per_dec'])
 
+        # FFTLog interpolates the result with a cubic spline (>= 4 points).
+        if n < 4:
+            raise ValueError(
+                f"FFTLog needs at least 4 frequencies, but the time range "
+                f"with `add_dec` yields only {n}; increase `pts_per_dec` "
+                f"or widen `add_dec`."
+            )
+
         # Initialize FFTLog, get required parameters
         freq, tcalc, dlnr, kr, rk = transform.get_fftlog_input(
                 minf, maxf, n, targ['q'], targ['mu'])

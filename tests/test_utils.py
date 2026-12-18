@@ -875,6 +875,21 @@ def test_check_time(capsys):
         utils.check_time(time, 0, 'dlf', {'kind': 'wrongkind'}, 1, True)
 
 
+def test_check_time_fftlog_npoints():
+    # Number of frequencies for a span which is not a whole number of
+    # decades (#258): 1.78 decades plus add_dec = 4.78 decades.
+    time = np.array([0.001, 0.06])
+    with pytest.warns(DeprecationWarning, match='in v3.0.'):
+        _, f, _, _ = utils.check_time(time, 0, 'fftlog', {}, 0)
+    assert f.size == 47  # int(4.78*10); it was 40 (int(4.78)*10).
+
+    # Too short span for FFTLog.
+    with pytest.warns(DeprecationWarning, match='in v3.0.'):
+        with pytest.raises(ValueError, match='at least 4 frequencies'):
+            utils.check_time(np.array([1.0, 1.05]), 0, 'fftlog',
+                             {'add_dec': [0, 0]}, 0)
+
+
 def test_check_time_only(capsys):
     time = np.array([1, 2, 3])
 

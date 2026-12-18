@@ -36,9 +36,8 @@ EMMOD = np.load(join(dirname(__file__), 'data/emmod.npz'),
 # Data generated with create_data/regression.py
 REGRES = np.load(join(dirname(__file__), 'data/regression.npz'),
                  allow_pickle=True)
-# Data generated with create_simpeg.py
-DATASIMPEG = np.load(join(dirname(__file__), 'data/simpeg.npz'),
-                     allow_pickle=True)
+# Data generated with create_data/simpeg.py
+DATASIMPEG = np.load(join(dirname(__file__), 'data/simpeg.npz'))
 
 
 class TestBipole:
