@@ -35,6 +35,9 @@ v2.6.2: FFTLog fix; Python 3.12
   - Development: ``make preview`` works on all platforms, ``make pytest``
     stops at the first error; removed unneeded ``global`` statements.
 
+This is the first empymod version in which AI was used for coding; all
+changes were reviewed and verified by humans.
+
 
 v2.6.1: Fix for numba v0.68
 ---------------------------
