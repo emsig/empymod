@@ -72,7 +72,8 @@ def __dir__():
 
 def bipole(src, rec, depth, res, freqtime, signal=None, aniso=None,
            epermH=None, epermV=None, mpermH=None, mpermV=None, msrc=False,
-           srcpts=1, mrec=False, recpts=1, strength=0, **kwargs):
+           srcpts=1, mrec=False, recpts=1, strength=0, gradient=False,
+           **kwargs):
     r"""Return EM fields due to arbitrary rotated, finite length EM dipoles.
 
     Calculate the electromagnetic frequency- or time-domain field due to
@@ -349,6 +350,16 @@ def bipole(src, rec, depth, res, freqtime, signal=None, aniso=None,
         contain at least the keyword ``'func'``, containing the actual
         function, but can contain any other parameters too.
 
+    gradient : bool, default: False
+        If True, additionally return the Jacobian with respect to the layer
+        resistivities ``res``; ``aniso`` is held fixed, so the vertical
+        resistivity ``res*aniso**2`` changes with ``res``. It is computed
+        analytically by the optional dependency `empygrad
+        <https://github.com/emsig/empygrad>`_ (``pip install empymod[grad]``).
+        For ``ht='qwe'`` and ``ht='quad'``, the Jacobian uses the default DLF.
+        Not implemented for a user-defined ``res`` dict or a ``bandpass``
+        function.
+
 
     Returns
     -------
@@ -365,6 +376,12 @@ def bipole(src, rec, depth, res, freqtime, signal=None, aniso=None,
 
         The shape of EM is (nfreqtime, nrec, nsrc). However, single dimensions
         are removed, unless you set ``squeeze=False``.
+
+    jac : ndarray, (nfreqtime, nrec, nsrc, nlayer)
+        Only if ``gradient=True``: Jacobian of EM with respect to the layer
+        resistivities; ``jac[..., k]`` is the derivative of EM with respect to
+        ``res[k]``. Its shape is the shape of EM plus a trailing axis over the
+        layers.
 
 
     Examples
@@ -438,6 +455,9 @@ def bipole(src, rec, depth, res, freqtime, signal=None, aniso=None,
     )
     verb, ht, htarg, ft, ftarg, xdirect, loop, squeeze, bandpass = out
 
+    # Check gradient; import the optional dependency empygrad if True
+    empygrad, lorder = _check_gradient(gradient, depth, res, bandpass)
+
     # === 1.  LET'S START ============
     t0 = printstartfinish(verb)
 
@@ -484,6 +504,12 @@ def bipole(src, rec, depth, res, freqtime, signal=None, aniso=None,
     # Pre-allocate output EM array
     EM = np.zeros((freq.size, nrec*nsrc), dtype=etaH.dtype)
 
+    # Jacobian: seeds d(eta)/d(res), and array with the parameter axis first,
+    # such that it broadcasts as EM (moved to the end at the end)
+    if gradient:
+        jac_etaH, jac_etaV = empygrad.eta_seeds(etaH, res, aniso, freq)
+        jEM = np.zeros((jac_etaH.shape[-1], ) + EM.shape, dtype=etaH.dtype)
+
     # Initialize kernel count, conv (only for QWE)
     # (how many times the wavenumber-domain kernel was calld)
     kcount = 0
@@ -521,6 +547,8 @@ def bipole(src, rec, depth, res, freqtime, signal=None, aniso=None,
 
             # Pre-allocate temporary source-EM array for integration loop
             sEM = np.zeros((freq.size, isrz), dtype=etaH.dtype)
+            if gradient:
+                jsEM = np.zeros((jEM.shape[0], ) + sEM.shape, dtype=etaH.dtype)
 
             for isg in range(srcpts):  # Loop over src integration points
 
@@ -533,6 +561,9 @@ def bipole(src, rec, depth, res, freqtime, signal=None, aniso=None,
 
                 # Pre-allocate temporary receiver EM arrays for integr. loop
                 rEM = np.zeros((freq.size, isrz), dtype=etaH.dtype)
+                if gradient:
+                    jrEM = np.zeros((jEM.shape[0], ) + rEM.shape,
+                                    dtype=etaH.dtype)
 
                 for irg in range(recpts):  # Loop over rec integration pts
                     # Note, if source or receiver is a dipole, but horizontal
@@ -556,11 +587,19 @@ def bipole(src, rec, depth, res, freqtime, signal=None, aniso=None,
 
                     # Pre-allocate temporary EM array for ab-loop
                     abEM = np.zeros((freq.size, isrz), dtype=etaH.dtype)
+                    if gradient:
+                        jabEM = np.zeros((jEM.shape[0], ) + abEM.shape,
+                                         dtype=etaH.dtype)
 
                     for iab in ab_calc:  # Loop over required ab's
 
                         # Carry-out the frequency-domain calculation
-                        out = fem(iab, *finp)
+                        if gradient:  # Field and Jacobian
+                            out = empygrad.fem_jac(
+                                iab, *finp, jac_etaH=jac_etaH,
+                                jac_etaV=jac_etaV)
+                        else:
+                            out = fem(iab, *finp)
 
                         # Get geometrical scaling factor,
                         # broadcast to (irec, isrc)
@@ -570,6 +609,9 @@ def bipole(src, rec, depth, res, freqtime, signal=None, aniso=None,
 
                         # Add field to EM with geometrical factor
                         abEM += out[0]*tfact.ravel('F')
+                        if gradient:
+                            jabEM += (np.moveaxis(out[3], -1, 0) *
+                                      tfact.ravel('F'))
 
                         # Update kernel count
                         kcount += out[1]
@@ -582,6 +624,9 @@ def bipole(src, rec, depth, res, freqtime, signal=None, aniso=None,
                         # Check eta at receiver level (only isotropic impl.).
                         if verb > 0 and etaH[0, lrec] != etaV[0, lrec]:
                             warn_ecurrent = True
+                        if gradient:  # Product rule
+                            jabEM *= etaH[:, lrec, None]
+                            jabEM += abEM*jac_etaH[:, lrec, :].T[..., None]
                         abEM *= etaH[:, lrec, None]
 
                     # Multiply with zeta of the rec-layer if flux.
@@ -590,9 +635,13 @@ def bipole(src, rec, depth, res, freqtime, signal=None, aniso=None,
                         if verb > 0 and zetaH[0, lrec] != zetaV[0, lrec]:
                             warn_rec_flux = True
                         abEM *= zetaH[:, lrec, None]
+                        if gradient:
+                            jabEM *= zetaH[:, lrec, None]
 
                     # Add this receiver element, with weight from integration
                     rEM += abEM*recg_w[irg]
+                    if gradient:
+                        jrEM += jabEM*recg_w[irg]
 
                 # Multiply with zeta of the src-layer if flux.
                 if stype == 'b':
@@ -600,9 +649,13 @@ def bipole(src, rec, depth, res, freqtime, signal=None, aniso=None,
                     if verb > 0 and zetaH[0, lsrc] != zetaV[0, lsrc]:
                         warn_src_flux = True
                     rEM *= zetaH[:, lsrc, None]
+                    if gradient:
+                        jrEM *= zetaH[:, lsrc, None]
 
                 # Add this source element, with weight from integration
                 sEM += rEM*srcg_w[isg]
+                if gradient:
+                    jsEM += jrEM*srcg_w[isg]
 
             # Scale signal for src-strength and src/rec-lengths
             src_rec_w = 1
@@ -610,18 +663,28 @@ def bipole(src, rec, depth, res, freqtime, signal=None, aniso=None,
                 src_rec_w *= np.repeat(src_w, irec)
                 src_rec_w *= np.tile(rec_w, isrc)
             sEM *= src_rec_w
+            if gradient:
+                jsEM *= src_rec_w
 
             # Add this src-rec signal
             if nrec == nrecz:
                 if nsrc == nsrcz:  # Case 1: Looped over each src and each rec
                     EM[:, isz*nrec+irz:isz*nrec+irz+1] = sEM
+                    if gradient:
+                        jEM[:, :, isz*nrec+irz:isz*nrec+irz+1] = jsEM
                 else:              # Case 2: Looped over each rec
                     EM[:, irz:nsrc*nrec:nrec] = sEM
+                    if gradient:
+                        jEM[:, :, irz:nsrc*nrec:nrec] = jsEM
             else:
                 if nsrc == nsrcz:  # Case 3: Looped over each src
                     EM[:, isz*nrec:nrec*(isz+1)] = sEM
+                    if gradient:
+                        jEM[:, :, isz*nrec:nrec*(isz+1)] = jsEM
                 else:              # Case 4: All in one go
                     EM = sEM
+                    if gradient:
+                        jEM = jsEM
 
     # In case of QWE/QUAD, print Warning if not converged
     conv_warning(conv, htarg, 'Hankel', verb)
@@ -633,6 +696,9 @@ def bipole(src, rec, depth, res, freqtime, signal=None, aniso=None,
     # Do f->t transform if required
     if signal is not None:
         EM, conv = tem(EM, EM[0, :], freq, time, signal, ft, ftarg)
+        if gradient:  # The f->t transform is linear.
+            jEM = np.stack([tem(jEMk, jEMk[0, :], freq, time, signal, ft,
+                                ftarg)[0] for jEMk in jEM])
 
         # In case of QWE/QUAD, print Warning if not converged
         conv_warning(conv, ftarg, 'Fourier', verb)
@@ -641,6 +707,12 @@ def bipole(src, rec, depth, res, freqtime, signal=None, aniso=None,
     EM = EM.reshape((-1, nrec, nsrc), order='F')
     if squeeze:
         EM = np.squeeze(EM)
+
+    # Reshape the Jacobian such that J[..., k] has the shape of EM
+    if gradient:
+        jEM = jEM.reshape((jEM.shape[0], -1, nrec, nsrc), order='F')
+        jEM = np.moveaxis(jEM, 0, -1).reshape(EM.shape + (jEM.shape[0], ))
+        jEM = jEM[..., ::lorder]  # Layers in the order of the input
 
     # Raise warnings
     if verb > 0:
@@ -657,11 +729,15 @@ def bipole(src, rec, depth, res, freqtime, signal=None, aniso=None,
     # === 4.  FINISHED ============
     printstartfinish(verb, t0, kcount)
 
+    if gradient:
+        return EMArray(EM), jEM
+
     return EMArray(EM)
 
 
 def dipole(src, rec, depth, res, freqtime, signal=None, ab=11, aniso=None,
-           epermH=None, epermV=None, mpermH=None, mpermV=None, **kwargs):
+           epermH=None, epermV=None, mpermH=None, mpermV=None, gradient=False,
+           **kwargs):
     r"""Return EM fields due to infinitesimal small EM dipoles.
 
     Calculate the electromagnetic frequency- or time-domain field due to
@@ -796,6 +872,16 @@ def dipole(src, rec, depth, res, freqtime, signal=None, ab=11, aniso=None,
         contain at least the keyword ``'func'``, containing the actual
         function, but can contain any other parameters too.
 
+    gradient : bool, default: False
+        If True, additionally return the Jacobian with respect to the layer
+        resistivities ``res``; ``aniso`` is held fixed, so the vertical
+        resistivity ``res*aniso**2`` changes with ``res``. It is computed
+        analytically by the optional dependency `empygrad
+        <https://github.com/emsig/empygrad>`_ (``pip install empymod[grad]``).
+        For ``ht='qwe'`` and ``ht='quad'``, the Jacobian uses the default DLF.
+        Not implemented for a user-defined ``res`` dict or a ``bandpass``
+        function.
+
 
     Returns
     -------
@@ -810,6 +896,12 @@ def dipole(src, rec, depth, res, freqtime, signal=None, ab=11, aniso=None,
 
         The shape of EM is (nfreqtime, nrec, nsrc). However, single dimensions
         are removed.
+
+    jac : ndarray, (nfreqtime, nrec, nsrc, nlayer)
+        Only if ``gradient=True``: Jacobian of EM with respect to the layer
+        resistivities; ``jac[..., k]`` is the derivative of EM with respect to
+        ``res[k]``. Its shape is the shape of EM plus a trailing axis over the
+        layers.
 
 
     Examples
@@ -838,6 +930,9 @@ def dipole(src, rec, depth, res, freqtime, signal=None, ab=11, aniso=None,
         [2, 'dlf', {}, 'dlf', {}, False, None, True, None], kwargs,
     )
     verb, ht, htarg, ft, ftarg, xdirect, loop, squeeze, bandpass = out
+
+    # Check gradient; import the optional dependency empygrad if True
+    empygrad, lorder = _check_gradient(gradient, depth, res, bandpass)
 
     # === 1.  LET'S START ============
     t0 = printstartfinish(verb)
@@ -895,7 +990,12 @@ def dipole(src, rec, depth, res, freqtime, signal=None, ab=11, aniso=None,
     inp = (ab_calc, off, angle, zsrc, zrec, lsrc, lrec, depth, freq, etaH,
            etaV, zetaH, zetaV, xdirect, isfullspace, ht, htarg, msrc, mrec,
            loop_freq, loop_off)
-    EM, kcount, conv = fem(*inp)
+    if gradient:  # Field and Jacobian
+        jac_etaH, jac_etaV = empygrad.eta_seeds(etaH, res, aniso, freq)
+        EM, kcount, conv, jEM = empygrad.fem_jac(
+            *inp, jac_etaH=jac_etaH, jac_etaV=jac_etaV)
+    else:
+        EM, kcount, conv = fem(*inp)
 
     # In case of QWE/QUAD, print Warning if not converged
     conv_warning(conv, htarg, 'Hankel', verb)
@@ -907,6 +1007,10 @@ def dipole(src, rec, depth, res, freqtime, signal=None, ab=11, aniso=None,
     # Do f->t transform if required
     if signal is not None:
         EM, conv = tem(EM, off, freq, time, signal, ft, ftarg)
+        if gradient:  # The f->t transform is linear.
+            jEM = np.stack([tem(jEM[..., k], off, freq, time, signal, ft,
+                                ftarg)[0] for k in range(jEM.shape[-1])],
+                           axis=-1)
 
         # In case of QWE/QUAD, print Warning if not converged
         conv_warning(conv, ftarg, 'Fourier', verb)
@@ -916,8 +1020,17 @@ def dipole(src, rec, depth, res, freqtime, signal=None, ab=11, aniso=None,
     if squeeze:
         EM = np.squeeze(EM)
 
+    # Reshape the Jacobian such that J[..., k] has the shape of EM
+    if gradient:
+        jEM = jEM.reshape((-1, nrec, nsrc, jEM.shape[-1]), order='F')
+        jEM = jEM.reshape(EM.shape + (jEM.shape[-1], ))
+        jEM = jEM[..., ::lorder]  # Layers in the order of the input
+
     # === 4.  FINISHED ============
     printstartfinish(verb, t0, kcount)
+
+    if gradient:
+        return EMArray(EM), jEM
 
     return EMArray(EM)
 
@@ -1713,3 +1826,47 @@ def tem(fEM, off, freq, time, signal, ft, ftarg, conv=True):
         tEM = apply_waveform(tEM)
 
     return tEM, conv
+
+
+def _check_gradient(gradient, depth, res, bandpass):
+    """Check `gradient`; return empygrad and the layer order if True.
+
+    empygrad is an optional dependency; it computes the Jacobian at the level
+    of :func:`fem` (:func:`empygrad.fem_jac`).
+
+    The layer order is -1 if the depths are decreasing (positive z upwards),
+    as :func:`empymod.utils.check_model` then reverses the layers; the
+    Jacobian is reversed back to the order of the input. Else it is 1.
+    """
+    if not isinstance(gradient, (bool, np.bool_)):
+        raise TypeError(
+            f"`gradient` must be True or False; provided: {gradient!r}.")
+
+    if not gradient:
+        return None, 1
+
+    if isinstance(res, dict) or (
+            isinstance(bandpass, dict) and 'func' in bandpass):
+        raise NotImplementedError(
+            "`gradient=True` is not implemented for a user-defined `res` "
+            "dict or a `bandpass` function.")
+
+    try:
+        import empygrad
+    except ImportError as e:
+        raise ImportError(
+            "`gradient=True` requires the optional dependency empygrad; "
+            "install it with `pip install empymod[grad]` or `conda install "
+            "-c conda-forge empygrad`.") from e
+
+    # empygrad v0.1 provided its own bipole/dipole, not fem_jac
+    if not hasattr(empygrad, 'fem_jac'):
+        raise ImportError(
+            "`gradient=True` requires empygrad>=0.2; installed: "
+            f"{getattr(empygrad, '__version__', 'unknown')}.")
+
+    # Same criterion as in check_model
+    depth = np.ravel(np.asarray([] if depth is None else depth, dtype=float))
+    lorder = -1 if depth.size > 1 and np.all(np.diff(depth) < 0) else 1
+
+    return empygrad, lorder

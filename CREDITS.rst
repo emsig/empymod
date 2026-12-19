@@ -52,7 +52,11 @@ Special thanks to
   <https://github.com/emsig/article-fdesign>`_).
 
 - **The electromagnetic group** of Aleksander Mousatov at the Mexican Petroleum
-  Institute, Mexico City (see note below).
+  Institute, Mexico City.
+
+- **Wouter Deleersnyder** for the analytical gradients (``gradient=True``),
+  which he derived and implemented in `empygrad
+  <https://github.com/emsig/empygrad>`_.
 
 
 Many more helped through their feedback, feature request, bug reports etc. A

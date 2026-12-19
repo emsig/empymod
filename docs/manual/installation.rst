@@ -22,6 +22,12 @@ have additional, optional dependencies such as matplotlib. See the
 *Add-ons*-section for their documentation. For interactive plots you will need
 ipympl in addition to matplotlib.
 
+The analytical Jacobian with respect to the layer resistivities
+(``gradient=True`` in :func:`empymod.model.bipole` and
+:func:`empymod.model.dipole`) requires the optional dependency `empygrad
+<https://github.com/emsig/empygrad>`_, by Wouter Deleersnyder; install it with
+``pip install empymod[grad]`` or ``conda install -c conda-forge empygrad``.
+
 If you are new to Python we recommend using a Python distribution, which will
 ensure that all dependencies are met, specifically properly compiled versions
 of ``NumPy`` and ``SciPy``; we recommend using `Anaconda

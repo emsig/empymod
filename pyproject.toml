@@ -53,9 +53,13 @@ tests = [
     "flake8-pyproject",
     "pytest-console-scripts",
 ]
+grad = [
+    "empygrad>=0.2",
+]
 all = [
     "empymod[docs]",
     "empymod[tests]",
+    "empymod[grad]",
 ]
 build = [
     "setuptools_scm>=8",
