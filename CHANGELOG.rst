@@ -13,10 +13,12 @@ v2.7.x
 --------
 
 - New keyword ``gradient`` in ``bipole`` and ``dipole``: if True, they return
-  ``(EM, J)``, where ``J`` is the analytical Jacobian with respect to the layer
-  resistivities. The computation is delegated to the soft dependency
-  `empygrad <https://github.com/emsig/empygrad>`_. New gallery examples on the
-  Jacobian, depth sensitivity, airborne TEM sensitivity, and inversion.
+  ``(EM, jac)``, where ``jac`` is the analytical Jacobian with respect to the
+  layer resistivities, in the frequency and time domains. It is computed by
+  the new optional dependency `empygrad <https://github.com/emsig/empygrad>`_
+  (``pip install empymod[grad]``), by Wouter Deleersnyder, at the level of
+  ``fem``; ``bipole`` and ``dipole`` carry it through. New gallery examples on
+  the Jacobian, depth sensitivity, airborne TEM sensitivity, and inversion.
 
 
 v2.6.x
