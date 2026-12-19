@@ -357,7 +357,7 @@ def bipole(src, rec, depth, res, freqtime, signal=None, aniso=None,
         analytically by the optional dependency `empygrad
         <https://github.com/emsig/empygrad>`_ (``pip install empymod[grad]``).
         For ``ht='qwe'`` and ``ht='quad'``, the Jacobian uses the default DLF.
-        Not implemented for a user-defined ``res`` dict nor for a ``bandpass``
+        Not implemented for a user-defined ``res`` dict or a ``bandpass``
         function.
 
 
@@ -456,7 +456,7 @@ def bipole(src, rec, depth, res, freqtime, signal=None, aniso=None,
     verb, ht, htarg, ft, ftarg, xdirect, loop, squeeze, bandpass = out
 
     # Check gradient; import the optional dependency empygrad if True
-    empygrad = _get_empygrad(gradient, res, bandpass)
+    empygrad, lorder = _check_gradient(gradient, depth, res, bandpass)
 
     # === 1.  LET'S START ============
     t0 = printstartfinish(verb)
@@ -712,6 +712,7 @@ def bipole(src, rec, depth, res, freqtime, signal=None, aniso=None,
     if gradient:
         jEM = jEM.reshape((jEM.shape[0], -1, nrec, nsrc), order='F')
         jEM = np.moveaxis(jEM, 0, -1).reshape(EM.shape + (jEM.shape[0], ))
+        jEM = jEM[..., ::lorder]  # Layers in the order of the input
 
     # Raise warnings
     if verb > 0:
@@ -878,7 +879,7 @@ def dipole(src, rec, depth, res, freqtime, signal=None, ab=11, aniso=None,
         analytically by the optional dependency `empygrad
         <https://github.com/emsig/empygrad>`_ (``pip install empymod[grad]``).
         For ``ht='qwe'`` and ``ht='quad'``, the Jacobian uses the default DLF.
-        Not implemented for a user-defined ``res`` dict nor for a ``bandpass``
+        Not implemented for a user-defined ``res`` dict or a ``bandpass``
         function.
 
 
@@ -931,7 +932,7 @@ def dipole(src, rec, depth, res, freqtime, signal=None, ab=11, aniso=None,
     verb, ht, htarg, ft, ftarg, xdirect, loop, squeeze, bandpass = out
 
     # Check gradient; import the optional dependency empygrad if True
-    empygrad = _get_empygrad(gradient, res, bandpass)
+    empygrad, lorder = _check_gradient(gradient, depth, res, bandpass)
 
     # === 1.  LET'S START ============
     t0 = printstartfinish(verb)
@@ -1023,6 +1024,7 @@ def dipole(src, rec, depth, res, freqtime, signal=None, ab=11, aniso=None,
     if gradient:
         jEM = jEM.reshape((-1, nrec, nsrc, jEM.shape[-1]), order='F')
         jEM = jEM.reshape(EM.shape + (jEM.shape[-1], ))
+        jEM = jEM[..., ::lorder]  # Layers in the order of the input
 
     # === 4.  FINISHED ============
     printstartfinish(verb, t0, kcount)
@@ -1826,24 +1828,28 @@ def tem(fEM, off, freq, time, signal, ft, ftarg, conv=True):
     return tEM, conv
 
 
-def _get_empygrad(gradient, res, bandpass):
-    """Check `gradient`; return the module empygrad if True, else None.
+def _check_gradient(gradient, depth, res, bandpass):
+    """Check `gradient`; return empygrad and the layer order if True.
 
     empygrad is an optional dependency; it computes the Jacobian at the level
     of :func:`fem` (:func:`empygrad.fem_jac`).
+
+    The layer order is -1 if the depths are decreasing (positive z upwards),
+    as :func:`empymod.utils.check_model` then reverses the layers; the
+    Jacobian is reversed back to the order of the input. Else it is 1.
     """
     if not isinstance(gradient, (bool, np.bool_)):
         raise TypeError(
             f"`gradient` must be True or False; provided: {gradient!r}.")
 
     if not gradient:
-        return None
+        return None, 1
 
     if isinstance(res, dict) or (
             isinstance(bandpass, dict) and 'func' in bandpass):
         raise NotImplementedError(
             "`gradient=True` is not implemented for a user-defined `res` "
-            "dict nor for a `bandpass` function.")
+            "dict or a `bandpass` function.")
 
     try:
         import empygrad
@@ -1859,4 +1865,8 @@ def _get_empygrad(gradient, res, bandpass):
             "`gradient=True` requires empygrad>=0.2; installed: "
             f"{getattr(empygrad, '__version__', 'unknown')}.")
 
-    return empygrad
+    # Same criterion as in check_model
+    depth = np.ravel(np.asarray([] if depth is None else depth, dtype=float))
+    lorder = -1 if depth.size > 1 and np.all(np.diff(depth) < 0) else 1
+
+    return empygrad, lorder

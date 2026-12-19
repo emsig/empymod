@@ -755,3 +755,26 @@ def test_bip_bandpass_not_implemented():
     bandpass = {'func': lambda inp, p_dict: None}
     with pytest.raises(NotImplementedError, match="bandpass"):
         bipole(**BIP_ROTATED, bandpass=bandpass, verb=0, gradient=True)
+
+
+@needs_empygrad
+@pytest.mark.parametrize("func", [dipole, bipole])
+def test_positive_up(func):
+    """Decreasing depths (positive z upwards): Jacobian in input order."""
+    res = np.array([2e14, 0.3, 1.0, 50.0, 1.5])
+    inp = {'res': res, 'freqtime': [0.1, 1.0], 'verb': 0, 'gradient': True}
+    if func is dipole:  # [x, y, z]
+        src, rec = [0, 0, 250], [[1000, 2000], [0, 0], 1100]
+        fsrc = frec = [1, 1, -1]
+    else:  # src: [x1, x2, y1, y2, z1, z2]; rec: [x, y, z, azimuth, dip]
+        src, rec = [-50, 50, 0, 20, 250, 260], [[1000, 2000], 0, 1100, 0, 10]
+        fsrc, frec = [1, 1, 1, 1, -1, -1], [1, 1, -1, 1, -1]
+
+    def flip(coo, f):  # Positive z upwards: flip z (and dip)
+        return [np.multiply(c, fi) for c, fi in zip(coo, f)]
+
+    EMd, jacd = func(src=src, rec=rec, depth=[0, 300, 1000, 1200], **inp)
+    EMu, jacu = func(src=flip(src, fsrc), rec=flip(rec, frec),
+                     depth=[0, -300, -1000, -1200], **inp)
+    assert_allclose(EMu, EMd, rtol=1e-12, atol=0)
+    assert_allclose(jacu, jacd, rtol=1e-12, atol=1e-50)
