@@ -718,6 +718,15 @@ def test_bip_types_and_shape(nrec, freqtime, squeeze):
     assert_allclose(J.ravel(), J_sq.ravel(), rtol=0, atol=0)
 
 
+def test_old_empygrad(monkeypatch):
+    """empygrad v0.1 (no fem_jac) raises a clear ImportError."""
+    old = type(sys)('empygrad')
+    old.__version__ = '0.1.0'
+    monkeypatch.setitem(sys.modules, 'empygrad', old)
+    with pytest.raises(ImportError, match="empygrad>=0.2; installed: 0.1.0"):
+        dipole(**DIP_MODEL, verb=0, gradient=True)
+
+
 def test_bip_without_empygrad(monkeypatch):
     """gradient=False does not need empygrad; gradient=True raises."""
     monkeypatch.setitem(sys.modules, 'empygrad', None)

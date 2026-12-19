@@ -920,7 +920,6 @@ def dipole(src, rec, depth, res, freqtime, signal=None, ab=11, aniso=None,
        Out[1]: (1.6880934577857306e-10-3.083031298956568e-10j)
 
     """
-
     # Get kwargs with defaults.
     out = get_kwargs(
         [
@@ -1853,5 +1852,11 @@ def _get_empygrad(gradient, res, bandpass):
             "`gradient=True` requires the optional dependency empygrad; "
             "install it with `pip install empymod[grad]` or `conda install "
             "-c conda-forge empygrad`.") from e
+
+    # empygrad v0.1 provided its own bipole/dipole, not fem_jac
+    if not hasattr(empygrad, 'fem_jac'):
+        raise ImportError(
+            "`gradient=True` requires empygrad>=0.2; installed: "
+            f"{getattr(empygrad, '__version__', 'unknown')}.")
 
     return empygrad

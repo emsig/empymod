@@ -6,7 +6,8 @@ build:
   tools:
     python: "3.14"
   jobs:
-    # Soft dependency for the gradient example; not (yet) on PyPI.
+    # Optional dependency for the gradient examples (from git until
+    # empygrad v0.2 is on PyPI).
     post_install:
       - python -m pip install git+https://github.com/emsig/empygrad
 

@@ -13,9 +13,9 @@ dipoles), 8 m apart, 30 m above the ground, at nine frequencies. The data are
 the in-phase and quadrature parts of the secondary field (``xdirect=None``), in
 ppm of the primary field.
 
-The computation of the Jacobian requires the soft dependency `empygrad
-<https://github.com/emsig/empygrad>`_ (``pip install
-git+https://github.com/emsig/empygrad``).
+The computation of the Jacobian requires the optional dependency `empygrad
+<https://github.com/emsig/empygrad>`_ (``pip install empymod[grad]`` or
+``conda install -c conda-forge empygrad``).
 
 """
 import empymod

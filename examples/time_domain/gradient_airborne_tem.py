@@ -22,9 +22,9 @@ We use the normalized sensitivity
 the relative change of the field for a relative change of the resistivity of
 layer :math:`k`.
 
-The computation of the Jacobian requires the soft dependency `empygrad
-<https://github.com/emsig/empygrad>`_ (``pip install
-git+https://github.com/emsig/empygrad``).
+The computation of the Jacobian requires the optional dependency `empygrad
+<https://github.com/emsig/empygrad>`_ (``pip install empymod[grad]`` or
+``conda install -c conda-forge empygrad``).
 
 """
 import empymod

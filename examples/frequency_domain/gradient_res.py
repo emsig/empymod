@@ -7,9 +7,10 @@ Setting ``gradient=True`` in :func:`empymod.model.dipole` or
 its analytical derivative with respect to the layer resistivities: the Jacobian
 or sensitivity matrix, as required by gradient-based inversions.
 
-The computation is delegated to the soft dependency `empygrad
+The computation is delegated to the optional dependency `empygrad
 <https://github.com/emsig/empygrad>`_, which has to be installed for this
-example (``pip install git+https://github.com/emsig/empygrad``).
+example (``pip install empymod[grad]`` or ``conda install -c conda-forge
+empygrad``).
 
 This example
 

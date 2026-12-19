@@ -19,9 +19,9 @@ the relative change of the amplitude for a relative change of the resistivity
 of layer :math:`k`. It is dimensionless and can therefore be compared between
 frequencies and offsets.
 
-The computation of the Jacobian requires the soft dependency `empygrad
-<https://github.com/emsig/empygrad>`_ (``pip install
-git+https://github.com/emsig/empygrad``).
+The computation of the Jacobian requires the optional dependency `empygrad
+<https://github.com/emsig/empygrad>`_ (``pip install empymod[grad]`` or
+``conda install -c conda-forge empygrad``).
 
 """
 import empymod
