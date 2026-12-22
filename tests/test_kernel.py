@@ -3,7 +3,7 @@ import numpy as np
 from os.path import join, dirname
 from numpy.testing import assert_allclose
 
-from empymod import kernel
+from empymod import kernel, _ckernel
 from empymod import bipole, dipole
 
 # No input checks are carried out in kernel, by design. Input checks are
@@ -21,36 +21,45 @@ DATAKERNEL = np.load(join(dirname(__file__), 'data/kernel.npz'),
                      allow_pickle=True)
 
 
-@pytest.mark.parametrize("njit", [True, False])
+@pytest.mark.parametrize("njit", [True, False, 'c'])
 def test_wavenumber(njit):                                      # 1. wavenumber
-    if njit:
+    if njit == 'c':
+        wavenumber = _ckernel.wavenumber
+    elif njit:
         wavenumber = kernel.wavenumber
     else:
         wavenumber = kernel.wavenumber.py_func
+
+    # One value is what remains after near-total cancellation: changing the
+    # input in the last digit moves it by > 1e-7; C with -ffast-math (gcc)
+    # exceeds the default tolerance there.
+    rtol = 1e-6 if njit == 'c' else 1e-7
 
     dat = DATAKERNEL['wave'][()]
     for _, val in dat.items():
         out = wavenumber(ab=val[0], msrc=val[1], mrec=val[2], **val[3])
 
         if val[0] in [11, 22, 24, 15, 33]:
-            assert_allclose(out[0], val[4][0], atol=1e-100)
+            assert_allclose(out[0], val[4][0], rtol=rtol, atol=1e-100)
         else:
             assert out[0] is None
 
         if val[0] == 33:
             assert out[1] is None
         else:
-            assert_allclose(out[1], val[4][1], atol=1e-100)
+            assert_allclose(out[1], val[4][1], rtol=rtol, atol=1e-100)
 
         if val[0] in [11, 22, 24, 15, 12, 21, 14, 25]:
-            assert_allclose(out[2], val[4][2], atol=1e-100)
+            assert_allclose(out[2], val[4][2], rtol=rtol, atol=1e-100)
         else:
             assert out[2] is None
 
 
-@pytest.mark.parametrize("njit", [True, False])
+@pytest.mark.parametrize("njit", [True, False, 'c'])
 def test_greenfct(njit):                                          # 2. greenfct
-    if njit:
+    if njit == 'c':
+        greenfct = _ckernel.greenfct
+    elif njit:
         greenfct = kernel.greenfct
     else:
         greenfct = kernel.greenfct.py_func
@@ -66,9 +75,11 @@ def test_greenfct(njit):                                          # 2. greenfct
             assert_allclose(out[1], val[i+1][1])
 
 
-@pytest.mark.parametrize("njit", [True, False])
+@pytest.mark.parametrize("njit", [True, False, 'c'])
 def test_reflections(njit):                                    # 3. reflections
-    if njit:
+    if njit == 'c':
+        reflections = _ckernel.reflections
+    elif njit:
         reflections = kernel.reflections
     else:
         reflections = kernel.reflections.py_func
@@ -80,9 +91,11 @@ def test_reflections(njit):                                    # 3. reflections
         assert_allclose(Rm, val[2])
 
 
-@pytest.mark.parametrize("njit", [True, False])
+@pytest.mark.parametrize("njit", [True, False, 'c'])
 def test_fields(njit):                                              # 4. fields
-    if njit:
+    if njit == 'c':
+        fields = _ckernel.fields
+    elif njit:
         fields = kernel.fields
     else:
         fields = kernel.fields.py_func
