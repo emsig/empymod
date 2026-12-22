@@ -10,11 +10,15 @@ v2.6.x
 """"""
 
 
-*latest*
---------
+v2.6.3: Fastmath everywhere
+---------------------------
 
-- Kernel: All jitted functions use ``fastmath`` now, which makes them faster
-  (`#259 <https://github.com/emsig/empymod/issues/259>`_).
+**2026-12-22**
+
+- Kernel: All jitted functions use ``fastmath`` now, which makes them faster;
+  fixes NaN's with ``numba`` v0.68 if other code using ``fastmath``, such as
+  emg3d, is compiled first (`#259
+  <https://github.com/emsig/empymod/issues/259>`_).
 
 
 v2.6.2: FFTLog fix; Python 3.12
