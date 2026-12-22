@@ -10,6 +10,13 @@ v2.6.x
 """"""
 
 
+*latest*
+--------
+
+- Kernel: All jitted functions use ``fastmath`` now, which makes them faster
+  (`#259 <https://github.com/emsig/empymod/issues/259>`_).
+
+
 v2.6.2: FFTLog fix; Python 3.12
 -------------------------------
 

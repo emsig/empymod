@@ -37,7 +37,9 @@ __all__ = ['wavenumber', 'angle_factor', 'fullspace', 'greenfct',
            'reflections', 'fields', 'halfspace']
 
 # Numba-settings
-_numba_setting = {'nogil': True, 'cache': True}
+# Note: `fastmath` does not support infinities (nor `np.isfinite`); the first
+# layer (depth[0] = -inf) therefore has to be treated explicitly.
+_numba_setting = {'nogil': True, 'cache': True, 'fastmath': True}
 
 
 def __dir__():
@@ -318,10 +320,12 @@ def greenfct(zsrc, zrec, lsrc, lrec, depth, etaH, etaV, zetaH, zetaV, lambd,
                 ddepth = depth[lrec+1] - depth[lrec]
 
             fexp = np.zeros_like(lrecGam)
-            for i in range(nfreq):
-                for ii in range(noff):
-                    for iv in range(nlambda):
-                        fexp[i, ii, iv] = np.exp(-lrecGam[i, ii, iv]*ddepth)
+            if lrec != 0:  # First layer is infinitely thick => zero
+                for i in range(nfreq):
+                    for ii in range(noff):
+                        for iv in range(nlambda):
+                            fexp[i, ii, iv] = np.exp(
+                                    -lrecGam[i, ii, iv]*ddepth)
 
             # Sign-switch for Green calculation
             if TM and ab in [11, 12, 13, 21, 22, 23, 14, 24, 15, 25]:
@@ -654,8 +658,8 @@ def fields(depth, Rp, Rm, Gam, lrec, lsrc, zsrc, ab, TM):
 
             # If up or down and src is in last but one layer
             if up or (not up and lsrc+1 < nlayer-1):
-                ddepth = depth[lsrc+1-1*pup]-depth[lsrc-1*pup]
-                if np.isfinite(ddepth):
+                if lsrc-1*pup != 0:  # First layer is infinitely thick
+                    ddepth = depth[lsrc+1-1*pup]-depth[lsrc-1*pup]
                     for i in range(nfreq):
                         for ii in range(noff):
                             for iv in range(nlambda):
