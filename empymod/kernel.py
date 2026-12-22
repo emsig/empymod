@@ -46,6 +46,30 @@ def __dir__():
     return __all__
 
 
+def _sqrt(z):
+    """Square root; the jitted version is faster than np.sqrt if complex."""
+    return np.sqrt(z)
+
+
+@nb.extending.overload(_sqrt, jit_options=_numba_setting)
+def _jit_sqrt(z):
+    """Complex sqrt without the scaling against over- and underflow."""
+    if not isinstance(z, nb.types.Complex):
+        return lambda z: np.sqrt(z)
+
+    def csqrt(z):
+        re, im = z.real, z.imag
+        t = np.sqrt(0.5*(abs(re) + np.sqrt(re*re + im*im)))
+        if t == 0.0:
+            return 0j
+        elif re >= 0.0:
+            return complex(t, 0.5*im/t)
+        else:
+            return complex(0.5*abs(im)/t, np.copysign(t, im))
+
+    return csqrt
+
+
 # Wavenumber-frequency domain kernel
 
 @nb.njit(**_numba_setting)
@@ -213,6 +237,9 @@ def greenfct(zsrc, zrec, lsrc, lrec, depth, etaH, etaV, zetaH, zetaV, lambd,
             zsrc, zrec = zrec, zsrc
             lsrc, lrec = lrec, lsrc
 
+    # In isotropic media, Gamma and the exponentials are the same for TM and TE
+    iso = np.all(etaH == etaV) and np.all(zetaH == zetaV)
+
     for TM in [True, False]:
 
         # Continue if Green's function not required
@@ -227,16 +254,21 @@ def greenfct(zsrc, zrec, lsrc, lrec, depth, etaH, etaV, zetaH, zetaV, lambd,
         else:
             e_zH, e_zV, z_eH = zetaH, zetaV, etaH  # TE: etaV not used
 
+        # If isotropic, TE re-uses Gam, Wu, Wd, edir, and fexp from TM
+        new = TM or not iso or ab in [16, 26]
+
         # Uppercase gamma
-        Gam = np.zeros((nfreq, noff, nlayer, nlambda), etaH.dtype)
-        for i in range(nfreq):
-            for ii in range(noff):
-                for iii in range(nlayer):
-                    h_div_v = e_zH[i, iii]/e_zV[i, iii]
-                    h_times_h = z_eH[i, iii]*e_zH[i, iii]
-                    for iv in range(nlambda):
-                        l2 = lambd[ii, iv]*lambd[ii, iv]
-                        Gam[i, ii, iii, iv] = np.sqrt(h_div_v*l2 + h_times_h)
+        if new:
+            Gam = np.zeros((nfreq, noff, nlayer, nlambda), etaH.dtype)
+            for i in range(nfreq):
+                for ii in range(noff):
+                    for iii in range(nlayer):
+                        h_div_v = e_zH[i, iii]/e_zV[i, iii]
+                        h_times_h = z_eH[i, iii]*e_zH[i, iii]
+                        for iv in range(nlambda):
+                            l2 = lambd[ii, iv]*lambd[ii, iv]
+                            Gam[i, ii, iii, iv] = _sqrt(
+                                    h_div_v*l2 + h_times_h)
 
         # Gamma in receiver layer
         lrecGam = Gam[:, :, lrec, :]
@@ -247,17 +279,18 @@ def greenfct(zsrc, zrec, lsrc, lrec, depth, etaH, etaV, zetaH, zetaV, lambd,
 
             # Field propagators
             # (Up- (Wu) and downgoing (Wd), in rec layer); Eq 74
-            Wu = np.zeros_like(lrecGam)
-            Wd = np.zeros_like(lrecGam)
+            if new:
+                Wu = np.zeros_like(lrecGam)
+                Wd = np.zeros_like(lrecGam)
 
-            if lrec != nlayer-1:  # No upgoing field prop. if rec in last
+            if new and lrec != nlayer-1:  # No upgoing prop. if rec in last
                 ddepth = depth[lrec + 1] - zrec
                 for i in range(nfreq):
                     for ii in range(noff):
                         for iv in range(nlambda):
                             Wu[i, ii, iv] = np.exp(-lrecGam[i, ii, iv]*ddepth)
 
-            if lrec != 0:     # No downgoing field propagator if rec in first
+            if new and lrec != 0:  # No downgoing prop. if rec in first
                 ddepth = zrec - depth[lrec]
                 for i in range(nfreq):
                     for ii in range(noff):
@@ -289,27 +322,29 @@ def greenfct(zsrc, zrec, lsrc, lrec, depth, etaH, etaV, zetaH, zetaV, lambd,
 
             # Direct field, if it is computed in the wavenumber domain
             if not xdirect:
-                ddepth = abs(zsrc - zrec)
-                dsign = np.sign(zrec - zsrc)
-                minus_ab = [11, 12, 13, 14, 15, 21, 22, 23, 24, 25]
+                if new:
+                    ddepth = abs(zsrc - zrec)
+                    edir = np.zeros_like(lrecGam)
+                    for i in range(nfreq):
+                        for ii in range(noff):
+                            for iv in range(nlambda):
+                                edir[i, ii, iv] = np.exp(
+                                        -lrecGam[i, ii, iv]*ddepth)
 
+                # Swap TM for certain <ab>
+                dsign = 1.0
+                if TM and ab in [11, 12, 13, 14, 15, 21, 22, 23, 24, 25]:
+                    dsign = -1.0
+
+                # Multiply by zrec-zsrc-sign for certain <ab>
+                if ab in [13, 14, 15, 23, 24, 25, 31, 32]:
+                    dsign *= np.sign(zrec - zsrc)
+
+                # Add direct field to Green's function
                 for i in range(nfreq):
                     for ii in range(noff):
                         for iv in range(nlambda):
-
-                            # Direct field
-                            directf = np.exp(-lrecGam[i, ii, iv]*ddepth)
-
-                            # Swap TM for certain <ab>
-                            if TM and ab in minus_ab:
-                                directf *= -1
-
-                            # Multiply by zrec-zsrc-sign for certain <ab>
-                            if ab in [13, 14, 15, 23, 24, 25, 31, 32]:
-                                directf *= dsign
-
-                            # Add direct field to Green's function
-                            green[i, ii, iv] += directf
+                            green[i, ii, iv] += dsign*edir[i, ii, iv]
 
         else:
 
@@ -319,8 +354,9 @@ def greenfct(zsrc, zrec, lsrc, lrec, depth, etaH, etaV, zetaH, zetaV, lambd,
             else:
                 ddepth = depth[lrec+1] - depth[lrec]
 
-            fexp = np.zeros_like(lrecGam)
-            if lrec != 0:  # First layer is infinitely thick => zero
+            if new:
+                fexp = np.zeros_like(lrecGam)
+            if new and lrec != 0:  # First layer is infinitely thick => zero
                 for i in range(nfreq):
                     for ii in range(noff):
                         for iv in range(nlambda):
@@ -554,7 +590,6 @@ def fields(depth, Rp, Rm, Gam, lrec, lsrc, zsrc, ab, TM):
 
     # Depths; dp and dm are swapped if up=True
     if lsrc != nlayer-1:
-        ds = depth[lsrc+1]-depth[lsrc]
         dp = depth[lsrc+1]-zsrc
     dm = zsrc-depth[lsrc]
 
@@ -627,8 +662,10 @@ def fields(depth, Rp, Rm, Gam, lrec, lsrc, zsrc, ab, TM):
                             tRpm = Rpm[i, ii, 0, iv]
                             tRmp = Rmp[i, ii, 0, iv]
                             p1 = np.exp(-tiGam*dm)
-                            p2 = pm*tRpm*np.exp(-tiGam*(ds+dp))
-                            p3 = 1 - tRmp * tRpm * np.exp(-2*tiGam*ds)
+                            edp = np.exp(-tiGam*dp)
+                            eds = p1*edp  # ds = dm + dp
+                            p2 = pm*tRpm*eds*edp
+                            p3 = 1 - tRmp * tRpm * eds*eds
                             P[i, ii, iv] = (p1 + p2) * tRmp/p3
 
         else:           # rec above (up) / below (down) src layer
@@ -651,9 +688,12 @@ def fields(depth, Rp, Rm, Gam, lrec, lsrc, zsrc, ab, TM):
                             iRmp = Rmp[i, ii, rsrcl, iv]
                             tiGam = iGam[i, ii, iv]
                             tRpm = iRpm[i, ii, iv]
-                            p1 = mupm*np.exp(-tiGam*dp)
-                            p2 = pm*mupm*iRmp*np.exp(-tiGam * (ds+dm))
-                            p3 = (1 + tRpm)/(1 - iRmp*tRpm*np.exp(-2*tiGam*ds))
+                            edp = np.exp(-tiGam*dp)
+                            edm = np.exp(-tiGam*dm)
+                            eds = edp*edm  # ds = dp + dm
+                            p1 = mupm*edp
+                            p2 = pm*mupm*iRmp*eds*edm
+                            p3 = (1 + tRpm)/(1 - iRmp*tRpm*eds*eds)
                             P[i, ii, iv] = (p1 + p2) * p3
 
             # If up or down and src is in last but one layer

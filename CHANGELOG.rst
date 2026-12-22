@@ -20,6 +20,9 @@ v2.6.3: Fastmath everywhere
   emg3d, is compiled first (`#259
   <https://github.com/emsig/empymod/issues/259>`_).
 
+- Kernel: Fewer and faster exponentials and square roots; isotropic models
+  re-use the TM quantities for TE.
+
 
 v2.6.2: FFTLog fix; Python 3.12
 -------------------------------

@@ -1,4 +1,5 @@
 import pytest
+import numba as nb
 import numpy as np
 from os.path import join, dirname
 from numpy.testing import assert_allclose
@@ -64,6 +65,16 @@ def test_greenfct(njit):                                          # 2. greenfct
             out = greenfct(ab=ab, msrc=msrc, mrec=mrec, **val[i])
             assert_allclose(out[0], val[i+1][0])
             assert_allclose(out[1], val[i+1][1])
+
+
+def test_sqrt():                                    # Helper of 2. greenfct
+    assert_allclose(kernel._sqrt(4.0), 2.0)
+    assert_allclose(kernel._jit_sqrt(nb.float64)(4.0), 2.0)
+
+    csqrt = kernel._jit_sqrt(nb.complex128)
+    assert csqrt(0j) == 0
+    for z in [4+0j, -4+0j, 3+4j, 3-4j, -3+4j, -3-4j, 1e-30+1e-40j, -1e30+1j]:
+        assert_allclose(csqrt(z), np.sqrt(z), rtol=1e-14)
 
 
 @pytest.mark.parametrize("njit", [True, False])
