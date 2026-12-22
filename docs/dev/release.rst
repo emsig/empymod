@@ -25,10 +25,10 @@ to be done beforehand and checked afterwards.
 
 5. After the release, check that:
 
-  - `PyPI <https://pypi.org/project/empymod>`_ deployed;
-  - `conda-forge <https://anaconda.org/conda-forge/empymod>`_ deployed;
-  - `Zenodo <https://doi.org/10.5281/zenodo.593094>`_ minted a DOI;
-  - `empymod.emsig.xyz <https://empymod.emsig.xyz>`_ created a tagged version.
+   - `PyPI <https://pypi.org/project/empymod>`_ deployed;
+   - `conda-forge <https://anaconda.org/conda-forge/empymod>`_ deployed;
+   - `Zenodo <https://doi.org/10.5281/zenodo.593094>`_ minted a DOI;
+   - `empymod.emsig.xyz <https://empymod.emsig.xyz>`_ created a tagged version.
 
 
 CI automatic and manual bits
