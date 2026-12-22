@@ -4,7 +4,7 @@ from os.path import join, dirname
 from numpy.testing import assert_allclose
 
 from empymod import kernel
-from empymod import bipole
+from empymod import bipole, dipole
 
 # No input checks are carried out in kernel, by design. Input checks are
 # carried out in model/utils, not in the core functions kernel/transform.
@@ -95,6 +95,28 @@ def test_fields(njit):                                              # 4. fields
             Pu, Pd = fields(ab=ab, TM=TM, **val[i])
             assert_allclose(Pu, val[i+1][0])
             assert_allclose(Pd, val[i+1][1])
+
+
+@pytest.mark.parametrize(
+    "ab", [11, 12, 13, 21, 22, 23, 31, 32, 33, 16, 34, 44, 66])
+def test_reciprocity_all_layers(ab):
+    # The first and last layers are infinitely thick. Swapping source and
+    # receiver has to yield the same (finite) result for all layer pairs; with
+    # opposite sign if one is electric and the other magnetic.
+    sign = -1 if ab in [16, 34] else 1
+    inp = {'depth': [0, 100, 250, 400], 'res': [1e8, 1, 10, 3, 20],
+           'aniso': [1, 1.5, 1, 2, 1], 'freqtime': [0.1, 1, 10], 'verb': 0,
+           'htarg': {'dlf': 'key_401_2009'}}
+    zcoords = [-20, 40, 180, 330, 500]
+    for zsrc in zcoords:
+        for zrec in zcoords:
+            src = [0, 0, zsrc]
+            rec = [300, 200, zrec+5]
+            out1 = dipole(src, rec, ab=ab, **inp)
+            out2 = dipole(rec, src, ab=ab % 10*10 + ab//10, **inp)
+            assert np.all(np.isfinite(out1))
+            assert np.all(np.abs(out1) > 0)
+            assert_allclose(out1, sign*out2, rtol=1e-5)
 
 
 def test_angle_factor():                                      # 5. angle_factor
