@@ -271,7 +271,8 @@ void greenfct(int nfreq, int noff, int nlayer, int nlambda, double zsrc, double 
                 for (int i = 0; i < nfreq; i++) {
                     for (int ii = 0; ii < noff; ii++) {
                         for (int iv = 0; iv < nlambda; iv++) {
-                            fexp = cexp(-Gam[i*g3+ii*g2+lrec*g1+iv]*ddepth);
+                            // First layer is infinitely thick => zero
+                            fexp = lrec == 0 ? 0 : cexp(-Gam[i*g3+ii*g2+lrec*g1+iv]*ddepth);
                             green[i*r2+ii*r1+iv] = Pu[i*r2+ii*r1+iv]*(
                                     Wu[i*r2+ii*r1+iv] + pmw*Rm[i*n3+ii*n2+0*n1+iv] *
                                     fexp*Wd[i*r2+ii*r1+iv]);

@@ -228,7 +228,7 @@ fprintf(stderr,"P[%d][%d][%d]\n",  i, ii, iv);
             // If up or down and src is in last but one layer
             if (up==1 || (up==0 && ((lsrc+1) < nlayer-1))) {
                 ddepth = depth[lsrc+1-1*pup]-depth[lsrc-1*pup];
-                if (!isinf(ddepth)) {
+                if (lsrc-1*pup != 0) {  // First layer is infinitely thick
                     for (i=0;i<nfreq;i++) { 
                         for (ii=0;ii<noff;ii++) { 
                             #pragma ivdep
