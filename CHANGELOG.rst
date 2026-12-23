@@ -9,8 +9,10 @@ Version 2
 v2.7.x
 """"""
 
-*latest*
---------
+v2.7.0: Analytical gradients
+----------------------------
+
+**2026-12-23**
 
 - Gradient
 
