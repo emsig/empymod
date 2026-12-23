@@ -1,4 +1,5 @@
 import os
+import json
 import pytest
 import numpy as np
 from os.path import join
@@ -164,6 +165,12 @@ class TestRun:
         }
 
         with pytest.raises(FileNotFoundError, match="t.json'"):
+            run(args_dict)
+
+        # `gradient` is not implemented for the CLI.
+        with open(args_dict['input'], 'w') as f:
+            json.dump({'gradient': True}, f)
+        with pytest.raises(NotImplementedError, match="`gradient` is not"):
             run(args_dict)
 
 

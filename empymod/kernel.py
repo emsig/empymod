@@ -440,8 +440,11 @@ def reflections(depth, e_zH, Gam, lrec, lsrc):
 
     # Get numbers and max/min layer.
     nfreq, noff, nlayer, nlambda = Gam.shape
-    maxl = max([lrec, lsrc])
-    minl = min([lrec, lsrc])
+    # (Not with max/min: numba can mix them up if loaded from its cache.)
+    if lrec > lsrc:
+        minl, maxl = lsrc, lrec
+    else:
+        minl, maxl = lrec, lsrc
 
     # Loop over Rp, Rm
     for plus in [True, False]:

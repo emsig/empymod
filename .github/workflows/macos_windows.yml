@@ -83,4 +83,7 @@ jobs:
         shell: bash -l {0}
         run: |
           make install
+          # Optional dependency for the gradient tests (from git until
+          # empygrad v0.2 is on conda-forge).
+          python -m pip install --no-deps git+https://github.com/emsig/empygrad
           pytest

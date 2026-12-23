@@ -2,14 +2,15 @@
 Resistivity gradient (Jacobian)
 ===============================
 
-Setting ``gradient=True`` in :func:`empymod.model.dipole` or
+Setting ``gradient='res'`` in :func:`empymod.model.dipole` or
 :func:`empymod.model.bipole` returns, in addition to the electromagnetic field,
 its analytical derivative with respect to the layer resistivities: the Jacobian
 or sensitivity matrix, as required by gradient-based inversions.
 
-The computation is delegated to the soft dependency `empygrad
+The computation is delegated to the optional dependency `empygrad
 <https://github.com/emsig/empygrad>`_, which has to be installed for this
-example (``pip install git+https://github.com/emsig/empygrad``).
+example (``pip install empygrad`` or
+``conda install -c conda-forge empygrad``).
 
 This example
 
@@ -18,6 +19,9 @@ This example
 3. compares the computation time of both approaches as a function of the
    number of layers.
 
+This example was contributed by Wouter Deleersnyder (`@WouterDls
+<https://github.com/WouterDls>`_).
+
 """
 import time
 
@@ -25,6 +29,7 @@ import empymod
 import numpy as np
 import matplotlib.pyplot as plt
 plt.style.use('ggplot')
+# sphinx_gallery_thumbnail_number = 2
 
 ###############################################################################
 # Model and survey
@@ -56,11 +61,11 @@ inp = {
 # Analytical
 # ~~~~~~~~~~
 #
-# With ``gradient=True`` the function returns a tuple ``(field, jac)``; the
+# With ``gradient='res'`` the function returns a tuple ``(field, jac)``; the
 # Jacobian has the shape of the field plus a trailing axis over the layers,
 # ``jac[..., k]`` being the derivative of the field with respect to ``res[k]``.
 
-field, jac = empymod.dipole(res=res, gradient=True, **inp)
+field, jac = empymod.dipole(res=res, gradient='res', **inp)
 
 print(f"Field shape   : {field.shape}")
 print(f"Jacobian shape: {jac.shape}")
@@ -91,6 +96,12 @@ for k in range(len(res)):
 # Jacobian per subsurface layer (analytical as lines, finite differences as
 # dots), and the relative difference between the two. The sensitivity to the
 # air is many orders of magnitude smaller and therefore not shown.
+#
+# The derivative with respect to a high resistivity, such as that of the
+# target, is small. To compare layers, scale it with the resistivity,
+# :math:`\rho_k\,\partial E/\partial\rho_k`; see also the normalized
+# sensitivity in the example
+# :ref:`sphx_glr_gallery_fdomain_with_gradient_depth_sensitivity.py`.
 
 fig, (ax1, ax2, ax3) = plt.subplots(
     3, 1, figsize=(8, 9), sharex=True, constrained_layout=True)
@@ -111,7 +122,7 @@ ax2.legend(title='Layer', fontsize=8)
 
 ax3.set_ylabel('Relative difference (-)')
 ax3.set_xlabel('Offset (km)')
-plt.show()
+
 ###############################################################################
 # Computation time
 # ----------------
@@ -121,9 +132,10 @@ plt.show()
 #
 # The analytical Jacobian requires a single call, whereas finite differences
 # require repeated forward computations for ``n`` layers: ``2n`` for central
-# differences (as above), or ``n+1`` for one-sided (forward) differences,
-# which are cheaper but less accurate. We compare all three for an increasing
-# number of layers (taking the fastest of three runs).
+# differences, or ``n+1`` for one-sided (forward) differences, which are
+# cheaper but less accurate. The air is not counted, as its resistivity is
+# fixed. We compare all three for an increasing number of layers (taking the
+# fastest of three runs).
 
 n_layers = [5, 10, 20, 40, 80]
 
@@ -157,11 +169,11 @@ tinp = {
 
 
 def analytical(depth, res):
-    empymod.dipole(depth=depth, res=res, gradient=True, **tinp)
+    empymod.dipole(depth=depth, res=res, gradient='res', **tinp)
 
 
 def central_diff(depth, res):
-    for k in range(res.size):
+    for k in range(1, res.size):
         res_p, res_m = res.copy(), res.copy()
         res_p[k] *= 1 + h
         res_m[k] *= 1 - h
@@ -171,7 +183,7 @@ def central_diff(depth, res):
 
 def forward_diff(depth, res):
     empymod.dipole(depth=depth, res=res, **tinp)  # Unperturbed field
-    for k in range(res.size):
+    for k in range(1, res.size):
         res_p = res.copy()
         res_p[k] *= 1 + h
         empymod.dipole(depth=depth, res=res_p, **tinp)
@@ -197,7 +209,7 @@ fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(9, 4), constrained_layout=True)
 
 ax1.loglog(n_layers, t_cd, 'o-', label='Central differences (2n calls)')
 ax1.loglog(n_layers, t_fd, 'd-', label='Forward differences (n+1 calls)')
-ax1.loglog(n_layers, t_ana, 's-', label='Analytical (gradient=True)')
+ax1.loglog(n_layers, t_ana, 's-', label="Analytical (gradient='res')")
 ax1.set_xlabel('Number of layers')
 ax1.set_ylabel('Wall time (s)')
 ax1.legend()
@@ -214,7 +226,7 @@ ax2.legend()
 for ax in (ax1, ax2):
     ax.minorticks_off()
     ax.set_xticks(n_layers, [str(n) for n in n_layers])
-plt.show()
+
 ###############################################################################
 
 empymod.Report()

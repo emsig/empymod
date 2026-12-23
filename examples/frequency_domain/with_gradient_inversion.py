@@ -3,7 +3,7 @@ Inversion with the Jacobian
 ===========================
 
 A minimal 1D inversion of airborne frequency-domain EM data, using the Jacobian
-returned by ``gradient=True`` in a Gauss-Newton scheme. It uses only NumPy;
+returned by ``gradient='res'`` in a Gauss-Newton scheme. It uses only NumPy;
 the point is to show how the Jacobian enters an inversion, not to provide a
 production-ready inversion code (for that, see, e.g., `SimPEG
 <https://simpeg.xyz>`_).
@@ -13,9 +13,12 @@ dipoles), 8 m apart, 30 m above the ground, at nine frequencies. The data are
 the in-phase and quadrature parts of the secondary field (``xdirect=None``), in
 ppm of the primary field.
 
-The computation of the Jacobian requires the soft dependency `empygrad
-<https://github.com/emsig/empygrad>`_ (``pip install
-git+https://github.com/emsig/empygrad``).
+The computation of the Jacobian requires the optional dependency `empygrad
+<https://github.com/emsig/empygrad>`_ (``pip install empygrad`` or
+``conda install -c conda-forge empygrad``).
+
+This example was contributed by Wouter Deleersnyder (`@WouterDls
+<https://github.com/WouterDls>`_).
 
 """
 import empymod
@@ -50,7 +53,7 @@ survey = {
 }
 
 # Primary field (free space) to normalize the data to ppm.
-primary = empymod.bipole(**{**survey, 'depth': [], 'verb': 1}, res=2e14)
+primary = empymod.bipole(**{**survey, 'depth': []}, res=2e14)
 
 
 def forward(m, gradient=False):
@@ -70,8 +73,8 @@ def forward(m, gradient=False):
 # Synthetic data
 # ~~~~~~~~~~~~~~
 #
-# A 100 Ωm background with a 10 Ωm layer between 20 and 40 m depth. Gaussian
-# noise with a standard deviation of 2 % plus 2 ppm is added.
+# A 100 Ωm background with a 10 Ωm layer between about 20 and 40 m depth.
+# Gaussian noise with a standard deviation of 2 % plus 2 ppm is added.
 
 m_true = np.full(depth.size, np.log(100))
 m_true[(zc >= 20) & (zc < 40)] = np.log(10)
@@ -97,7 +100,7 @@ d_obs = d_clean + std*rng.standard_normal(d_clean.size)
 # where :math:`W_d` contains the inverse data standard deviations, and
 # :math:`R` is a first-difference operator (smoothness) with a small identity
 # part (closeness to the starting model :math:`m_0`). Each iteration requires
-# one call with ``gradient=True`` and solves
+# one call with ``gradient='res'`` and solves
 #
 # .. math::
 #
@@ -127,7 +130,7 @@ def misfit(m, beta):
 
 phi_d_hist = [misfit(m, beta)[0]]
 for it in range(20):
-    d_pred, jac = forward(m, gradient=True)
+    d_pred, jac = forward(m, gradient='res')
     G = Wd[:, None]*jac
     rhs = -G.T @ (Wd*(d_pred - d_obs)) - beta*RtR @ (m - m0)
     dm = np.linalg.solve(G.T @ G + beta*RtR, rhs)
@@ -200,7 +203,6 @@ ax.set_xlabel('Iteration')
 ax.set_ylabel(r'Data misfit $\phi_d$')
 ax.set_title('Convergence')
 ax.legend()
-plt.show()
 
 ###############################################################################
 

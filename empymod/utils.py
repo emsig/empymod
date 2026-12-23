@@ -56,7 +56,7 @@ __all__ = ['EMArray', 'check_time_only', 'check_time', 'check_model',
            'check_bipole', 'check_ab', 'check_solution', 'get_abs',
            'get_geo_fact', 'get_azm_dip', 'get_off_ang', 'get_layer_nr',
            'printstartfinish', 'conv_warning', 'set_minimum', 'get_minimum',
-           'Report', 'check_waveform']
+           'Report', 'check_waveform', 'check_gradient', 'split_gradient']
 
 # 0. General settings
 
@@ -529,6 +529,67 @@ def check_frequency(freq, res, aniso, epermH, epermV, mpermH, mpermV, verb):
     return freq, etaH, etaV, zetaH, zetaV
 
 
+def check_gradient(gradient, depth, res, bandpass):
+    r"""Check if a gradient is required, and import empygrad if so.
+
+    This check-function is called from one of the modelling routines in
+    :mod:`empymod.model`. Consult these modelling routines for a detailed
+    description of the input parameters.
+
+    The optional dependency empygrad computes the Jacobian; it also checks the
+    parameter names in `gradient`.
+
+    Parameters
+    ----------
+    gradient : bool, str, or list of str
+        Parameter(s) for which the Jacobian is required.
+
+    depth : list
+        Absolute layer interfaces z (m), as provided by the user.
+
+    res : array_like or dict
+        Horizontal resistivities rho_h (Ohm.m).
+
+    bandpass : dict or None
+        Bandpass function.
+
+    Returns
+    -------
+    empygrad : module or None
+        None if no gradient is required.
+
+    swap : int
+        -1 if :func:`check_model` swaps the layers (positive z upwards), else
+        1; input for :func:`split_gradient`.
+
+    """
+    if gradient is None or (
+            isinstance(gradient, (bool, np.bool_)) and not gradient):
+        return None, 1
+
+    if isinstance(res, dict) or (
+            isinstance(bandpass, dict) and 'func' in bandpass):
+        raise NotImplementedError(
+            "`gradient` is not implemented for a user-defined `res` "
+            "dict or a `bandpass` function.")
+
+    try:
+        import empygrad
+    except ImportError as e:
+        raise ImportError(
+            "`gradient` requires the optional dependency empygrad; "
+            "install it with `pip install empygrad` or `conda install "
+            "-c conda-forge empygrad`.") from e
+
+    # empygrad v0.1 provided its own bipole/dipole, not fem_jac
+    if not hasattr(empygrad, 'fem_jac'):
+        raise ImportError(
+            "`gradient` requires empygrad>=0.2; installed: "
+            f"{getattr(empygrad, '__version__', 'unknown')}.")
+
+    return empygrad, _get_swap(depth)
+
+
 def check_hankel(ht, htarg, verb):
     r"""Check Hankel transform parameters.
 
@@ -770,10 +831,7 @@ def check_model(depth, res, aniso, epermH, epermV, mpermH, mpermV, xdirect,
     depth = _check_var(depth, float, 1, 'depth')
 
     # If all depths are decreasing, swap depth and parameters.
-    if depth.size > 1 and np.all(depth[1:] - depth[:-1] < 0):
-        swap = -1
-    else:
-        swap = 1
+    swap = _get_swap(depth)
     depth = depth[::swap]
 
     # Ensure depth is increasing
@@ -1986,7 +2044,7 @@ def get_kwargs(names, defaults, kwargs):
     - ALL functions: src, rec, res, aniso, epermH, epermV, mpermH, mpermV, verb
     - ONLY gpr: cf, gain
     - ONLY bipole: msrc, srcpts, mrec, recpts, strength
-    - ONLY bipole, dipole: bandpass
+    - ONLY bipole, dipole: bandpass, gradient
     - ONLY dipole_k: freq, wavenumber
     - ONLY analytical: solution
     - ONLY bipole, dipole, gpr: ht, htarg, ft, ftarg, xdirect, loop
@@ -2017,6 +2075,7 @@ def get_kwargs(names, defaults, kwargs):
         'depth', 'ht', 'htarg', 'ft', 'ftarg', 'xdirect', 'loop', 'signal',
         'ab', 'freqtime', 'freq', 'wavenumber', 'solution', 'cf', 'gain',
         'msrc', 'srcpts', 'mrec', 'recpts', 'strength', 'squeeze', 'bandpass',
+        'gradient',
     ])
 
     # Loop over wanted parameters.
@@ -2055,6 +2114,36 @@ def printstartfinish(verb, inp=None, kcount=None):
         if verb > 2:
             print(f"\n:: empymod START  ::  v{__version__}\n")
         return t0
+
+
+def split_gradient(jac, gradient, swap):
+    r"""Return the Jacobian per parameter, with the layers in input order.
+
+    Parameters
+    ----------
+    jac : ndarray
+        Jacobian; its last axis contains all layers of the first parameter in
+        `gradient`, then all layers of the second parameter, and so on.
+
+    gradient : bool, str, or list of str
+        Parameter(s) of the Jacobian.
+
+    swap : int
+        As returned from :func:`check_gradient`.
+
+    Returns
+    -------
+    jac : ndarray or dict
+        Jacobian; a dict with one ndarray per parameter if `gradient` is a
+        list.
+
+    """
+    if not isinstance(gradient, (list, tuple)):
+        return jac[..., ::swap]
+
+    nlayer = jac.shape[-1]//len(gradient)
+    return {name: jac[..., i*nlayer:(i+1)*nlayer][..., ::swap]
+            for i, name in enumerate(gradient)}
 
 
 def conv_warning(conv, targ, name, verb):
@@ -2141,6 +2230,18 @@ def get_minimum():
 
 
 # 4. Internal utilities
+
+def _get_swap(depth):
+    """Return -1 if all depths are decreasing (positive z upwards), else 1.
+
+    Used as step (``[::swap]``) to swap the layers, and to swap them back.
+    """
+    depth = np.ravel(np.asarray(depth, dtype=float))
+    if depth.size > 1 and np.all(depth[1:] < depth[:-1]):
+        return -1
+    else:
+        return 1
+
 
 def _check_shape(var, name, shape, shape2=None):
     r"""Check that <var> has shape <shape>; if false raise ValueError(name)"""
