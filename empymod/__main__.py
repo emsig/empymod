@@ -98,7 +98,8 @@ def main(args=None):
     else:
         try:
             run(args_dict)
-        except (AttributeError, TypeError, ValueError, FileNotFoundError) as e:
+        except (AttributeError, TypeError, ValueError, FileNotFoundError,
+                NotImplementedError) as e:
             return e
 
 
@@ -108,7 +109,10 @@ def run(args_dict):
     # Run empymod, enforce ``squeeze=False``.
     iname = args_dict['input']
     fct = args_dict['routine']
-    out = getattr(model, fct)(**{**io.load_input(iname), 'squeeze': False})
+    inp = io.load_input(iname)
+    if inp.get('gradient', False):
+        raise NotImplementedError("`gradient` is not implemented for the CLI.")
+    out = getattr(model, fct)(**{**inp, 'squeeze': False})
 
     # Store or print result.
     outfile = args_dict.pop('output')

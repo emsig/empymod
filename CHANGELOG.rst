@@ -12,11 +12,21 @@ v2.7.x
 *latest*
 --------
 
-- New keyword ``gradient`` in ``bipole`` and ``dipole``: if True, they return
-  ``(EM, J)``, where ``J`` is the analytical Jacobian with respect to the layer
-  resistivities. The computation is delegated to the soft dependency
-  `empygrad <https://github.com/emsig/empygrad>`_. New gallery examples on the
-  Jacobian, depth sensitivity, airborne TEM sensitivity, and inversion.
+- Gradient
+
+  Wouter Deleersnyder (@WouterDls) added analytical gradients to empymod
+  through `empygrad <https://github.com/emsig/empygrad>`_, which is a new
+  optional dependency (``pip install "empymod[grad]"``).
+
+  - New keyword ``gradient`` in ``bipole`` and ``dipole``: if True or ``'res'``
+    (or a list, then ``jac`` is a dict), they return ``(EM, jac)``, where
+    ``jac[..., k]`` is the analytical derivative of ``EM`` with respect to
+    ``res[k]``, in the frequency, Laplace, and time domains.
+  - New gallery examples on the Jacobian, depth sensitivity, airborne TEM
+    sensitivity, and inversion.
+
+- Bug fix: wrong results or crashes if the frequency and Laplace domains were
+  used with the same ``numba`` cache.
 
 
 v2.6.x

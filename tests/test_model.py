@@ -1227,6 +1227,9 @@ def test_ip_and_q(capsys):
     with pytest.raises(ValueError, match="Only implemented for frequency"):
         model.ip_and_q(**model1, **{**system, "signal": 0})
 
+    with pytest.raises(NotImplementedError, match="`gradient` is not"):
+        model.ip_and_q(**model1, **system, gradient=True)
+
     with pytest.raises(ValueError, match="Only implemented for frequency"):
         model.ip_and_q(**model1, **{**system, "signal": 1})
 

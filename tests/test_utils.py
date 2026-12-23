@@ -444,6 +444,14 @@ def test_check_hankel(capsys):
         utils.check_hankel('dlf', {'dlf': dlf}, 1)
 
 
+def test_get_swap():
+    for depth in [None, [], 0, [0], [0, 1], [-np.inf, 0, np.inf], [1, 0, 2],
+                  [1, 1], [2, 1, 1]]:
+        assert utils._get_swap(depth) == 1
+    for depth in [[1, 0], (0, -1.5, -3), np.array([np.inf, 0, -np.inf])]:
+        assert utils._get_swap(depth) == -1
+
+
 def test_check_model(capsys):
     # Normal case; xdirect=True (default)
     res = utils.check_model(0, [1e20, 20], [1, 0], [0, 1], [50, 80], [10, 1],
@@ -1314,6 +1322,9 @@ def test_minimum():
     assert d['min_off'] == 1
     assert d['min_res'] == 1e-4
     assert d['min_angle'] == 1e-5
+
+    # Reset to default values, to not affect other tests
+    utils.set_minimum(1e-20, 1e-20, 1e-3, 1e-20, 1e-10)
 
 
 def test_report(capsys):

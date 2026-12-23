@@ -161,7 +161,8 @@ As an example, to reproduce the example given above in the I/O-section, run
    empymod bipole myrun.json mydata.txt
 
 If you do not specify the output file (the last argument) the result will be
-printed to the STDOUT.
+printed to the STDOUT. The parameter ``gradient`` is not implemented for the
+CLI.
 
 
 Warning re runtime

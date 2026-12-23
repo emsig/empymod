@@ -146,6 +146,9 @@ html_css_files = [
 
 # ==== 4. linkcheck ====
 
+# Some sites are temporarily unreachable from GitHub.
+linkcheck_retries = 3
+
 # Many journals do not allow the ping; no idea why. I exclude all DOI's from
 # the check; they "should" be permanent, that is their entire purpose; doi.org
 # is responsible for resolving them.

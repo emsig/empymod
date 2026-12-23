@@ -3,7 +3,7 @@ Depth sensitivity from the Jacobian
 ===================================
 
 Which depths does a measurement see? The Jacobian obtained with
-``gradient=True`` answers this directly: discretize the subsurface into many
+``gradient='res'`` answers this directly: discretize the subsurface into many
 thin layers, and the derivative of the data with respect to the resistivity of
 each layer is its sensitivity to that depth.
 
@@ -19,9 +19,12 @@ the relative change of the amplitude for a relative change of the resistivity
 of layer :math:`k`. It is dimensionless and can therefore be compared between
 frequencies and offsets.
 
-The computation of the Jacobian requires the soft dependency `empygrad
-<https://github.com/emsig/empygrad>`_ (``pip install
-git+https://github.com/emsig/empygrad``).
+The computation of the Jacobian requires the optional dependency `empygrad
+<https://github.com/emsig/empygrad>`_ (``pip install empygrad`` or
+``conda install -c conda-forge empygrad``).
+
+This example was contributed by Wouter Deleersnyder (`@WouterDls
+<https://github.com/WouterDls>`_).
 
 """
 import empymod
@@ -38,7 +41,7 @@ plt.style.use('ggplot')
 # receiver (``ab=11``) just below the surface, at two offsets.
 
 dz = 25
-depth = np.arange(0, 2500, dz)     # Layer interfaces (m)
+depth = np.arange(0, 2500+dz, dz)  # Layer interfaces (m)
 res_hs = 100                       # Half-space resistivity (Ωm)
 res = np.r_[2e14, np.full(depth.size, res_hs)]
 zc = depth[:-1] + dz/2             # Centers of the finite layers (m)
@@ -61,7 +64,7 @@ sens = {}
 for off in offsets:
     field, jac = empymod.dipole(
         src=[0, 0, 0.1], rec=[off, 0, 0.1], depth=depth, res=res,
-        freqtime=freq, ab=11, gradient=True, verb=1)
+        freqtime=freq, ab=11, gradient='res', verb=1)
 
     s = res*np.real(np.conj(field)[:, None]*jac)/np.abs(field)[:, None]**2
     sens[off] = s[:, 1:-1]
@@ -72,6 +75,11 @@ for off in offsets:
 #
 # Normalized per frequency to its maximum absolute value. The dashed line is
 # the skin depth :math:`\delta \approx 503\sqrt{\rho/f}` m.
+#
+# At low frequencies, the offset defines which depths the measurement sees: for
+# this half-space, the sensitivity is largest at a depth of about a fifth of
+# the offset. At high frequencies, the skin depth is roughly the limit, and the
+# measurement sees only the shallow part.
 
 fig, axs = plt.subplots(1, 2, figsize=(9, 4.5), sharey=True,
                         constrained_layout=True)
@@ -90,7 +98,6 @@ for ax, off in zip(axs, offsets):
 axs[0].set_ylabel('Depth (m)')
 axs[0].legend(loc='lower left')
 fig.colorbar(im, ax=axs, label='Normalized sensitivity (-)')
-plt.show()
 
 ###############################################################################
 # Profiles
@@ -112,7 +119,6 @@ ax.set_xlabel('∂ln|E|/∂lnρₖ (-)')
 ax.set_ylabel('Depth (m)')
 ax.set_title('Inline Eₓₓ, offset 2000 m')
 ax.legend()
-plt.show()
 
 ###############################################################################
 

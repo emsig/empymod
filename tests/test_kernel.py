@@ -1,3 +1,6 @@
+import os
+import sys
+import subprocess
 import pytest
 import numpy as np
 from os.path import join, dirname
@@ -78,6 +81,42 @@ def test_reflections(njit):                                    # 3. reflections
         Rp, Rm = reflections(**val[0])
         assert_allclose(Rp, val[1])
         assert_allclose(Rm, val[2])
+
+
+CACHE_SCRIPT = """
+import sys
+import numba
+import numpy as np
+from empymod import kernel
+
+# Small functions, compiled first, shift the counter of numba.
+for i in range(int(sys.argv[1])):
+    numba.njit(lambda x: x)(1)
+
+depth = np.array([-np.inf, 0, 100, 200])
+lay = np.array(3), np.array(1)
+for dtype in sys.argv[2:]:
+    e_zH = np.array([[1, 0.1, 2, 0.5]], dtype=dtype)
+    Gam = np.full((1, 1, 4, 1), 0.01, dtype=dtype)
+    inp = (depth, e_zH, Gam, *lay)
+    out = kernel.reflections(*inp)
+    ref = kernel.reflections.py_func(*inp)
+    for a, b in zip(out, ref):
+        assert a.shape == b.shape
+        np.testing.assert_allclose(a, b)
+"""
+
+
+def test_reflections_numba_cache(tmp_path):
+    """Frequency and Laplace domain, cached in different sessions.
+
+    The internal names which numba gives to max([a, b]) and min([a, b]) only
+    differ by a counter; from the cache, one could be used for the other.
+    """
+    env = {**os.environ, 'NUMBA_CACHE_DIR': str(tmp_path)}
+    for args in [['2', 'complex'], ['0', 'float'], ['0', 'complex', 'float']]:
+        subprocess.run([sys.executable, '-c', CACHE_SCRIPT, *args], env=env,
+                       check=True)
 
 
 @pytest.mark.parametrize("njit", [True, False])

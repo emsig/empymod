@@ -3,7 +3,7 @@ Airborne TEM: sensitivity in time
 =================================
 
 Sensitivity of an airborne time-domain EM (TEM) measurement to the subsurface,
-computed from the Jacobian returned by ``gradient=True``: which depths
+computed from the Jacobian returned by ``gradient='res'``: which depths
 contribute at which times after the current is switched off?
 
 The system is simplified to a horizontal transmitter loop and a horizontal
@@ -22,17 +22,19 @@ We use the normalized sensitivity
 the relative change of the field for a relative change of the resistivity of
 layer :math:`k`.
 
-The computation of the Jacobian requires the soft dependency `empygrad
-<https://github.com/emsig/empygrad>`_ (``pip install
-git+https://github.com/emsig/empygrad``).
+The computation of the Jacobian requires the optional dependency `empygrad
+<https://github.com/emsig/empygrad>`_ (``pip install empygrad`` or
+``conda install -c conda-forge empygrad``).
+
+This example was contributed by Wouter Deleersnyder (`@WouterDls
+<https://github.com/WouterDls>`_).
 
 """
 import empymod
 import numpy as np
 import matplotlib.pyplot as plt
+from scipy.constants import mu_0
 plt.style.use('ggplot')
-
-mu_0 = 4e-7*np.pi  # Magnetic permeability of free space (H/m)
 
 ###############################################################################
 # Model
@@ -43,8 +45,8 @@ mu_0 = 4e-7*np.pi  # Magnetic permeability of free space (H/m)
 # down to 300 m, so that the Jacobian resolves the sensitivity in depth.
 
 dz = 5
-depth = np.arange(0, 300, dz)  # Layer interfaces (m)
-zc = depth + dz/2              # Layer centers (m)
+depth = np.arange(0, 300+dz, dz)  # Layer interfaces (m)
+zc = depth + dz/2                 # Layer centers (m)
 
 res = np.full(depth.size + 1, 100.0)
 res[0] = 2e14                            # Air
@@ -71,7 +73,7 @@ inp = {
     'verb': 1,
 }
 
-field, jac = empymod.bipole(res=res, gradient=True, **inp)
+field, jac = empymod.bipole(res=res, gradient='res', **inp)
 
 # B = mu_0 H; the factor cancels in the normalized sensitivity.
 bfield = mu_0*field
@@ -90,8 +92,10 @@ sens = (res*jac/field[:, None])[:, 1:-1]
 #
 # At early times, the field is sensitive to the shallow subsurface. From about
 # 0.1 ms onwards, the conductor dominates: the sensitivity is negative, as a
-# more resistive conductor would yield a weaker field. The layers below the
-# conductor, including the basement, contribute little within this time range.
+# more resistive conductor would yield a weaker field. Each 5 m layer below the
+# conductor contributes little. In total, however, their contribution grows
+# with time, to about 40 % at 10 ms, including the half-space below 300 m,
+# which is not shown.
 
 fig, axs = plt.subplots(
     1, 3, figsize=(11, 4.5), constrained_layout=True,
@@ -128,7 +132,6 @@ ax.set_xlabel('Time (ms)')
 ax.set_title('Normalized sensitivity')
 ax.legend(loc='lower left')
 fig.colorbar(im, ax=ax, label='(-)')
-plt.show()
 
 ###############################################################################
 
