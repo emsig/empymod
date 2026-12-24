@@ -31,6 +31,13 @@ jobs:
       # Checks-out your repository under $GITHUB_WORKSPACE
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          # Fetch the whole history and the tags, so that setuptools-scm can
+          # create the correct version string (empygrad requires empymod>=2.7).
+          fetch-depth: 0
+          # The GitHub token is preserved by default but this job doesn't need
+          # to be able to push to GitHub.
+          persist-credentials: false
 
       - name: Setup Python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
@@ -41,10 +48,7 @@ jobs:
         shell: bash -l {0}
         run: |
           python -m pip install --upgrade pip
-          python -m pip install .[docs]
-          # Optional dependency for the gradient examples (from git until
-          # empygrad v0.2 is on PyPI; no deps, as it requires empymod>=2.7).
-          python -m pip install --no-deps git+https://github.com/emsig/empygrad
+          python -m pip install ".[docs,grad]"
 
       - name: Check links
         shell: bash -l {0}
