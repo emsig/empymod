@@ -1,0 +1,8 @@
+# Additional requirements to run the inversion examples of the gallery.
+#
+# They are not in the extra `docs` of pyproject.toml, because
+# - PyPI does not accept dependencies that are installed from git; and
+# - pyGIMLi has to be installed with conda on macOS (with pip, its OpenMP
+#   library clashes with the one of numba).
+pygimli
+inversion_ideas @ git+https://github.com/simpeg/inversion-design-ideas@v0.0.1

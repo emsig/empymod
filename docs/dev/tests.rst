@@ -70,6 +70,10 @@ Many of the tests are set up in the Makefile (only tested on Linux):
 
      make html
 
+  The inversion examples of the gallery have additional requirements, see
+  ``docs/requirements.txt``. To build the documentation without running the
+  gallery, use ``make html-noplot``.
+
 - Or to list all the possibilities, simply run:
 
   .. code-block:: console

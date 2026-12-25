@@ -9,6 +9,12 @@ Version 2
 v2.7.x
 """"""
 
+*latest*
+--------
+
+- New gallery examples: Inversion with SimPEG (using its new inversion
+  framework, which is still under development) and with pyGIMLi.
+
 v2.7.0: Analytical gradients
 ----------------------------
 
