@@ -80,10 +80,11 @@ Features
 Related ecosystem
 -----------------
 
-empymod has been successfully used as a forward modeller in `pyGIMLi
-<https://pygimli.org>`_, and could potentially also be used with `SimPEG
-<https://simpeg.xyz>`_. Get in touch if you are interested in these
-developments.
+empymod can be used as a forward modeller in inversion frameworks such as
+`pyGIMLi <https://pygimli.org>`_ and `SimPEG <https://simpeg.xyz>`_, see the
+examples :ref:`sphx_glr_gallery_fdomain_with_gradient_inversion_pygimli.py` and
+:ref:`sphx_glr_gallery_fdomain_with_gradient_inversion_simpeg.py`. Get in touch
+if you are interested in these developments.
 
 See also the note about the `EM & Potential Geo-Exploration Python Ecosystem
 <https://emsig.xyz/#related-ecosystem>`_ on `emsig.xyz <https://emsig.xyz>`_.
